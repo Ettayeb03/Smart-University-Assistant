@@ -1,0 +1,26 @@
+ .gitignore                                         |    2 [32m+[m
+ backend/services/rag/rag_service.py                |  295 [32m++[m[31m-[m
+ fix_test_users.py                                  |   67 [32m+[m
+ fix_test_users.sql                                 |   25 [32m+[m
+ ...in_pages_before_uca_redesign_20261016_224832.py |  222 [31m--[m
+ frontend/app.py                                    | 2783 [32m+++++++++++++[m[31m-------[m
+ frontend/app_backup.py                             |  263 [31m--[m
+ frontend/app_before_admin_pages.py                 |  638 [31m-----[m
+ .../app_before_login_redesign_20261016_225133.py   |  902 [31m-------[m
+ frontend/app_before_redesign.py                    |  638 [31m-----[m
+ .../app_before_uca_redesign_20261016_224832.py     |  643 [31m-----[m
+ frontend/assets/{logo_uca.png => uca_logo.png}     |  Bin
+ migrate_user_email_index.py                        |   35 [31m-[m
+ scripts/index_uca_establishments.py                |   98 [32m+[m
+ .../data_level0.bin                                |  Bin [31m167600[m -> [32m0[m bytes
+ .../header.bin                                     |  Bin [31m100[m -> [32m0[m bytes
+ .../length.bin                                     |  Bin [31m400[m -> [32m0[m bytes
+ .../link_lists.bin                                 |    0
+ .../data_level0.bin                                |  Bin [31m167600[m -> [32m0[m bytes
+ .../header.bin                                     |  Bin [31m100[m -> [32m0[m bytes
+ .../length.bin                                     |  Bin [31m400[m -> [32m0[m bytes
+ .../link_lists.bin                                 |    0
+ test_embeddings.py                                 |   27 [31m-[m
+ test_rag.py                                        |   48 [31m-[m
+ test_vector_store.py                               |   57 [31m-[m
+ 25 files changed, 2292 insertions(+), 4451 deletions(-)

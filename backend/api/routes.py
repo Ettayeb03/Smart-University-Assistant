@@ -32,10 +32,7 @@ from backend.core.security import (
     verify_password,
 )
 
-from backend.services.document_extractor import (
-    DocumentExtractionError,
-    extract_text_from_file,
-)
+from threading import Lock
 
 from backend.schemas.user import TokenResponse, UserLogin
 from backend.core.oauth2 import oauth2_scheme
@@ -66,7 +63,7 @@ def root():
 def health_check():
     return {
         "status": "healthy",
-        "service": "smart-university-assistant",
+        "service": "emsi-assistant",
     }
 
 
@@ -508,7 +505,7 @@ def delete_document_admin(
 
     return None
 
-MAX_FILE_SIZE = 10 * 1024 * 1024  # 10 Mo
+MAX_FILE_SIZE = 100 * 1024 * 1024  # 100 Mo
 
 ALLOWED_EXTENSIONS = {".pdf", ".txt"}
 
@@ -548,7 +545,7 @@ def upload_document(
     if len(content) > MAX_FILE_SIZE:
         raise HTTPException(
             status_code=413,
-            detail="La taille maximale autorisée est de 10 Mo.",
+            detail="La taille maximale autorisée est de 100 Mo.",
         )
 
     if extension == ".pdf" and not content.startswith(b"%PDF-"):
@@ -651,6 +648,8 @@ def process_document(
     db.commit()
 
     # 4. Extraire le texte
+    from backend.services.document_extractor import DocumentExtractionError, extract_text_from_file
+
     try:
         extracted_text = extract_text_from_file(file_path)
 
@@ -705,7 +704,18 @@ def process_document(
         ) from exc
 
 from backend.schemas.chat import ChatAskRequest, ChatAskResponse
-from backend.services.rag.rag_service import RAGService
+_rag_service = None
+_rag_lock = Lock()
+
+
+def get_rag_service():
+    global _rag_service
+    with _rag_lock:
+        if _rag_service is None:
+            from backend.services.rag.rag_service import RAGService
+
+            _rag_service = RAGService()
+        return _rag_service
 
 
 @router.post("/chat/ask", response_model=ChatAskResponse)
@@ -740,12 +750,26 @@ def ask_chatbot(
                     detail="Conversation introuvable.",
                 )
 
+            if is_default_conversation_title(conversation.title):
+                first_user_message = (
+                    db.query(Message.content)
+                    .filter(
+                        Message.conversation_id == conversation.id,
+                        Message.role == "user",
+                    )
+                    .order_by(Message.created_at.asc(), Message.id.asc())
+                    .first()
+                )
+                conversation.title = make_conversation_title(
+                    first_user_message[0]
+                    if first_user_message and first_user_message[0].strip()
+                    else question
+                )
+
         else:
-            # Cr?er une conversation automatiquement.
-            title = question[:197] + "..." if len(question) > 200 else question
             conversation = Conversation(
                 user_id=current_user.id,
-                title=title,
+                title=make_conversation_title(question),
             )
             db.add(conversation)
             db.commit()
@@ -778,7 +802,7 @@ def ask_chatbot(
         ]
 
         # G?n?rer la r?ponse ? partir des documents index?s et de l'historique.
-        rag_service = RAGService()
+        rag_service = get_rag_service()
         result = rag_service.answer(
             question=question,
             top_k=request.top_k,
@@ -835,6 +859,23 @@ from backend.schemas.conversation import (
 )
 
 
+def make_conversation_title(first_message: str) -> str:
+    """Create a concise conversation name from its first user message."""
+    title = " ".join(first_message.split())
+    if len(title) <= 64:
+        return title or "Nouvelle conversation"
+
+    shortened = title[:61].rsplit(" ", 1)[0].rstrip(" ,;:.-")
+    return f"{shortened or title[:61]}…"
+
+
+def is_default_conversation_title(title: str | None) -> bool:
+    return (title or "").strip().casefold() in {
+        "nouvelle conversation",
+        "new conversation",
+    }
+
+
 @router.post(
     "/chat/conversations",
     response_model=ConversationResponse,
@@ -863,12 +904,38 @@ def list_conversations(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_authenticated_user),
 ):
-    return (
+    conversations = (
         db.query(Conversation)
         .filter(Conversation.user_id == current_user.id)
         .order_by(Conversation.updated_at.desc())
         .all()
     )
+
+    renamed = False
+    for conversation in conversations:
+        if not is_default_conversation_title(conversation.title):
+            continue
+
+        first_user_message = (
+            db.query(Message.content)
+            .filter(
+                Message.conversation_id == conversation.id,
+                Message.role == "user",
+            )
+            .order_by(Message.created_at.asc(), Message.id.asc())
+            .first()
+        )
+
+        if first_user_message and first_user_message[0].strip():
+            conversation.title = make_conversation_title(
+                first_user_message[0]
+            )
+            renamed = True
+
+    if renamed:
+        db.commit()
+
+    return conversations
 
 
 @router.get(

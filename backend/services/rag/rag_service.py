@@ -1,4 +1,5 @@
 
+import os
 import re
 import requests
 
@@ -10,14 +11,15 @@ from backend.services.rag.vector_store import VectorStore
 # CONFIGURATION
 # ============================================================
 
-OLLAMA_URL = "http://127.0.0.1:11434/api/generate"
-OLLAMA_MODEL = "qwen2.5:3b"
+OLLAMA_URL = os.getenv("OLLAMA_URL", "http://127.0.0.1:11434/api/generate")
+OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen2.5:3b")
 
 CHUNK_SIZE = 800
 CHUNK_OVERLAP = 120
 
 REQUEST_TIMEOUT = 180
 MAX_TOP_K = 4
+MAX_COSINE_DISTANCE = float(os.getenv("RAG_MAX_COSINE_DISTANCE", "0.72"))
 
 
 # ============================================================
@@ -57,6 +59,23 @@ class RAGService:
             start = end - CHUNK_OVERLAP
 
         return chunks
+
+    @staticmethod
+    def _category_preferences(question: str) -> set[str] | None:
+        normalized = question.casefold()
+        if re.search(r"\b(campus|ville|villes|adresse|adresses|localisation|où se trouve)\b", normalized):
+            return {"campus", "contact"}
+        if re.search(r"\b(contact|téléphone|telephone|email|courriel|contacter)\b", normalized):
+            return {"contact"}
+        if re.search(r"\b(candidature|candidater|admission|inscription|postuler)\b", normalized):
+            return {"candidature", "contact"}
+        if re.search(r"\b(cursus|programme|programmes|modules|semestres|années préparatoires)\b", normalized):
+            return {"cursus", "formations", "formation"}
+        if re.search(r"\b(frais|coût|cout|bourse|financement|tarif)\b", normalized):
+            return {"frais"}
+        if re.search(r"\b(filière|filières|formation|formations|spécialité|spécialités)\b", normalized):
+            return {"formations", "formation"}
+        return None
 
     # ========================================================
     # INDEXATION D'UN DOCUMENT
@@ -256,6 +275,27 @@ QUESTION AUTONOME :
             top_k=effective_top_k,
         )
 
+        # Cosine distance 0 means identical; high distances are weak matches.
+        results = [
+            result for result in results
+            if result.get("distance") is not None
+            and result["distance"] <= MAX_COSINE_DISTANCE
+        ]
+
+        preferred_categories = self._category_preferences(question)
+        if preferred_categories:
+            matching_results = []
+            for result in results:
+                metadata = result.get("metadata") or {}
+                category = str(metadata.get("category", ""))
+                is_preferred = category in preferred_categories or (
+                    "formation" in preferred_categories
+                    and category.startswith("formation_")
+                )
+                if is_preferred or not category:
+                    matching_results.append(result)
+            results = matching_results
+
         if not results:
             return {
                 "answer": (
@@ -271,6 +311,7 @@ QUESTION AUTONOME :
 
         context_parts = []
         sources = []
+        seen_source_urls: set[str] = set()
 
         for result in results:
             metadata = result.get("metadata") or {}
@@ -291,13 +332,16 @@ QUESTION AUTONOME :
                 continue
 
             context_parts.append(
-                f"[Document : {source} | "
+                f"[Document : {source} | URL : "
+                f"{metadata.get('source_url', '')} | "
                 f"Passage : {chunk_index}]\n{text}"
             )
 
             # Garder le format des sources utilisé par le projet.
             source_info = {
                 "source": source,
+                "title": metadata.get("title", source),
+                "url": metadata.get("source_url", ""),
                 "chunk_index": chunk_index,
             }
 
@@ -307,7 +351,10 @@ QUESTION AUTONOME :
                     4,
                 )
 
-            sources.append(source_info)
+            source_key = source_info.get("url") or source
+            if source_key not in seen_source_urls:
+                sources.append(source_info)
+                seen_source_urls.add(source_key)
 
         if not context_parts:
             return {
@@ -325,8 +372,8 @@ QUESTION AUTONOME :
         # ----------------------------------------------------
 
         prompt = f"""
-Tu es Smart University Assistant,
-un assistant universitaire intelligent.
+Tu es EMSI Assistant,
+un assistant d'information consacré à l'École Marocaine des Sciences de l'Ingénieur.
 
 Réponds en français à la question en utilisant
 les informations du contexte documentaire.
@@ -340,6 +387,7 @@ RÈGLES :
 - Si le contexte ne permet pas de répondre,
   dis-le clairement.
 - Cite le nom du document utilisé lorsque c'est pertinent.
+- Ne présente aucun détail comme un fait s'il n'est pas confirmé par les documents.
 - Réponds directement et de manière concise.
 - Si une information précise est absente du contexte,
   indique qu'elle n'est pas disponible.

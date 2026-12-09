@@ -1,5 +1,9 @@
 
 fastapi[standard]
+streamlit
+requests
+chromadb
+sentence-transformers
 pydantic-settings
 python-dotenv
 sqlalchemy
@@ -7,3 +11,7 @@ psycopg[binary]
 email-validator
 pwdlib[argon2]
 PyJWT
+pymupdf
+pypdf
+pytesseract
+Pillow

@@ -1,6 +1,8 @@
 
 from pathlib import Path
 
+from backend.core.config import settings
+
 import chromadb
 
 
@@ -9,7 +11,8 @@ CHROMA_PATH = PROJECT_ROOT / "storage" / "rag" / "chroma"
 
 
 class VectorStore:
-    def __init__(self, collection_name: str = "university_documents"):
+    def __init__(self, collection_name: str | None = None):
+        collection_name = collection_name or settings.VECTOR_COLLECTION
         CHROMA_PATH.mkdir(parents=True, exist_ok=True)
 
         self.client = chromadb.PersistentClient(

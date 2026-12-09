@@ -10,7 +10,9 @@ class ChatAskRequest(BaseModel):
 class ChatSource(BaseModel):
     source: str
     chunk_index: int
-    distance: float
+    title: str | None = None
+    url: str | None = None
+    distance: float | None = None
 
 
 class ChatAskResponse(BaseModel):
