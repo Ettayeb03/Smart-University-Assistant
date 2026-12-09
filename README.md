@@ -1,277 +1,99 @@
-# 🎓 Smart University Assistant
-### Assistant universitaire intelligent — Université Cadi Ayyad (UCA)
+# 🎓 Smart University Assistant · EMSI
 
-**Smart University Assistant** est une application intelligente conçue pour faciliter l'accès aux informations universitaires de l'Université Cadi Ayyad (UCA). Elle centralise les informations utiles aux étudiants et propose une interface conversationnelle capable de répondre aux questions en s'appuyant sur des documents universitaires grâce au **Retrieval-Augmented Generation (RAG)**.
+**L’assistant de l’École Marocaine des Sciences de l’Ingénieur (EMSI)** aide les étudiants et les candidats à retrouver une information sur les formations, le cursus, les campus ou la candidature. Il recherche des passages dans un corpus issu du [site officiel de l’EMSI](https://emsi.ma/) et affiche les liens des pages utilisées.
 
-Le projet combine le développement d'API, la gestion de données relationnelles, l'intelligence artificielle générative et l'automatisation des workflows.
+Exemples de questions à poser dans l’interface :
 
----
+- Dans quelles villes se trouvent les campus de l’EMSI ?
+- Quelles formations d’ingénieur propose l’école ?
+- Comment déposer ma candidature ?
 
-## ✨ Fonctionnalités
+## Fonctionnalités
 
-- 🔐 **Authentification et gestion des utilisateurs** : inscription, connexion et contrôle d'accès selon les rôles.
-- 🎓 **Informations universitaires** : accès aux informations concernant les établissements, les admissions et les services universitaires disponibles dans les données de l'application.
-- 💬 **Assistant conversationnel IA** : interaction en langage naturel pour poser des questions sur l'université.
-- 📚 **Recherche documentaire intelligente (RAG)** : récupération de passages pertinents dans les documents indexés pour contextualiser les réponses.
-- 📄 **Gestion documentaire** : importation et traitement de documents pris en charge par l'application.
-- 🧠 **Modèle de langage local** : génération de réponses à l'aide d'Ollama et du modèle configuré.
-- 🗃️ **Base de données relationnelle** : stockage des données applicatives avec PostgreSQL.
-- 🔎 **Recherche vectorielle** : indexation et recherche sémantique à l'aide de ChromaDB.
-- ⚙️ **Automatisation des workflows** : intégration prévue avec n8n pour automatiser certains processus.
-- 🛠️ **Interface d'administration** : gestion des utilisateurs et des fonctionnalités accessibles aux administrateurs.
+- **Assistant conversationnel.** Les conversations sont enregistrées par compte. Le panneau de gauche permet de reprendre un échange dont le titre est tiré du premier message.
+- **Réponses documentées.** Le moteur de recherche sélectionne les passages pertinents. Si le corpus ne permet pas de répondre, l’assistant le signale.
+- **Administration.** Les administrateurs disposent d’un tableau de bord, de la gestion des utilisateurs et d’une page d’import de fichiers PDF ou TXT jusqu’à **100 Mo par fichier**.
+- **Connexion.** La session peut être restaurée après une actualisation tant que le jeton d’accès reste valide.
 
-## 🧰 Technologies utilisées
+## Architecture et technologies
 
-| Technologie | Rôle |
-|---|---|
-| Python | Langage principal |
-| FastAPI | Backend et API REST |
-| Streamlit | Interface utilisateur |
-| PostgreSQL | Base de données relationnelle |
-| SQLAlchemy | Accès aux données et ORM |
-| ChromaDB | Stockage et recherche vectorielle |
-| Ollama | Exécution locale du modèle de langage |
-| Qwen 2.5 | Modèle de langage configuré pour le chatbot |
-| Embeddings | Représentation vectorielle des textes |
-| n8n | Automatisation des workflows |
-| Git & GitHub | Gestion de versions et collaboration |
+L’interface **Streamlit** communique avec l’API **FastAPI**. L’API utilise **SQLAlchemy** pour enregistrer les comptes, les conversations et les messages dans **PostgreSQL**.
 
-## 🏗️ Architecture
+Pour répondre à une question, le service RAG calcule sa représentation vectorielle avec **Sentence Transformers**, recherche les passages proches dans **ChromaDB**, puis transmet le contexte au modèle local **Qwen 2.5** via **Ollama**. Chaque passage conserve le titre et l’URL de sa page d’origine.
 
-```text
-                    ┌─────────────────────────┐
-                    │    Interface Streamlit  │
-                    │    Utilisateur / Admin  │
-                    └────────────┬────────────┘
-                                 │ HTTP / REST
-                    ┌────────────▼────────────┐
-                    │       FastAPI           │
-                    │ Authentification, API,  │
-                    │ logique métier          │
-                    └──────┬──────────┬───────┘
-                           │          │
-                 ┌─────────▼───┐  ┌───▼─────────────┐
-                 │ PostgreSQL  │  │ Service RAG     │
-                 │ Données     │  │ Embeddings      │
-                 │ applicatives│  │ Recherche       │
-                 └─────────────┘  └───┬─────────────┘
-                                      │
-                             ┌────────▼────────┐
-                             │    ChromaDB     │
-                             │ Index vectoriel │
-                             └─────────────────┘
-                                      │
-                             ┌────────▼────────┐
-                             │     Ollama      │
-                             │ Modèle Qwen 2.5 │
-                             └─────────────────┘
+| Emplacement | Rôle |
+| --- | --- |
+| `frontend/app.py` et `frontend/assets/emsi_logo.png` | Interface et identité visuelle EMSI |
+| `backend/api/routes.py` et `backend/core/` | Routes HTTP, configuration, connexion à la base et permissions |
+| `backend/services/rag/` | Découpage des textes, embeddings, recherche et génération |
+| `scripts/scrape_emsi.py` | Collecte des pages officielles |
+| `data/emsi/emsi_rag_documents.jsonl` | Corpus avec un document par ligne |
+| `scripts/index_emsi_rag.py` | Construction de l’index vectoriel à partir du corpus |
+| `storage/rag/chroma/` et `storage/documents/` | Index local et documents importés |
+| `docs/` | Rapport, cahier des charges et diagrammes UML |
 
-                    n8n : automatisations des workflows
-```
+## Installation sous Windows
 
-## 📂 Structure du projet
+Préparez **Git**, **Python 3.11**, **PostgreSQL** et **Ollama**. Tesseract est facultatif pour extraire le texte des PDF numérisés.
 
-```text
-Smart-University-Assistant/
-│
-├── backend/
-│   ├── api/
-│   │   └── routes.py
-│   ├── core/
-│   │   └── config.py
-│   └── services/
-│       └── rag/
-│           ├── rag_service.py
-│           └── vector_store.py
-│
-├── frontend/
-│   ├── assets/
-│   │   └── uca_logo.png
-│   └── app.py
-│
-├── data/
-│   └── uca/
-│       └── uca_seed_data.json
-│
-├── scripts/
-│   └── index_uca_establishments.py
-│
-├── storage/
-│   └── rag/
-│       └── chroma/          # Données locales, non versionnées
-│
-├── .gitignore
-├── README.md
-└── requirements.txt
-```
-
-*Cette arborescence présente les principaux éléments du projet ; les autres modules et fichiers de configuration peuvent varier selon la version.*
-
-## ⚙️ Prérequis
-
-Avant de démarrer, installe les outils suivants :
-
-- Python 3.11 ou une version compatible avec les dépendances du projet.
-- PostgreSQL.
-- Ollama.
-- Git.
-- n8n, si tu souhaites activer les automatisations.
-
-Vérifie les installations :
-
-```powershell
-python --version
-git --version
-ollama --version
-```
-
-## 🚀 Installation
-
-### 1. Cloner le dépôt
+### 1. Installer les dépendances
 
 ```powershell
 git clone https://github.com/Ettayeb03/Smart-University-Assistant.git
 cd Smart-University-Assistant
-```
-
-### 2. Créer l'environnement virtuel
-
-Sous Windows PowerShell :
-
-```powershell
-python -m venv .venv
+py -3.11 -m venv .venv
 .\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
-Si PowerShell bloque l'activation, utilise temporairement :
+### 2. Configurer PostgreSQL et Ollama
+
+Dans `.env`, renseignez `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` et `DB_PASSWORD`. Définissez une valeur privée et aléatoire pour `JWT_SECRET_KEY`. Gardez ce fichier en local.
+
+Créez la base indiquée par `DB_NAME` dans PostgreSQL, puis initialisez les tables. Démarrez Ollama et téléchargez le modèle utilisé par défaut.
 
 ```powershell
-Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
-.\.venv\Scripts\Activate.ps1
-```
-
-### 3. Installer les dépendances
-
-```powershell
-python -m pip install --upgrade pip
-pip install -r requirements.txt
-```
-
-### 4. Configurer les variables d'environnement
-
-Crée un fichier `.env` à la racine du projet et renseigne les paramètres correspondant à ta configuration locale.
-
-Exemple indicatif :
-
-```env
-DATABASE_URL=postgresql://USER:PASSWORD@localhost:5432/smart_university
-OLLAMA_BASE_URL=http://localhost:11434
-```
-
-### 5. Préparer PostgreSQL
-
-Crée la base de données PostgreSQL utilisée par l'application. Configure ensuite l'URL de connexion et applique, si nécessaire, les migrations ou la procédure d'initialisation prévue dans le projet.
-
-### 6. Démarrer Ollama
-
-Lance Ollama et télécharge le modèle si nécessaire :
-
-```powershell
+python init_db.py
 ollama pull qwen2.5:3b
 ```
 
-Vérifie que le modèle est disponible :
+### 3. Indexer les données EMSI
+
+Pour un premier lancement avec le corpus fourni, construisez l’index local. Le premier chargement du modèle d’embeddings nécessite une connexion Internet si le modèle est absent du cache.
 
 ```powershell
-ollama list
+python scripts/index_emsi_rag.py
 ```
 
-Le nom du modèle doit correspondre à celui configuré dans le service RAG.
-
-### 7. Initialiser les données universitaires
-
-Vérifie les fichiers de données présents dans `data/uca/`. Si le script d'indexation des établissements est disponible et que les services nécessaires sont configurés, lance :
+Pour **actualiser les sources**, lancez la collecte puis relancez l’indexeur après son succès. Le collecteur respecte les règles de `robots.txt`, espace ses requêtes et conserve le corpus précédent si la collecte est incomplète. Il couvre la présentation de l’école, les campus, les contacts, la candidature, le cursus et les formations.
 
 ```powershell
-python scripts/index_uca_establishments.py
+python scripts/scrape_emsi.py
+if ($LASTEXITCODE -eq 0) { python scripts/index_emsi_rag.py }
 ```
 
-Ce script prépare l'index vectoriel des informations sur les établissements de l'UCA. Exécute-le dans l'environnement Python du projet.
+## Lancement
 
-## ▶️ Lancement de l'application
-
-Ouvre deux terminaux PowerShell dans le dossier du projet et active l'environnement virtuel dans chacun.
-
-**Terminal 1 — Backend FastAPI**
+Depuis la racine du projet, ouvrez deux terminaux PowerShell. Dans le premier, lancez l’API.
 
 ```powershell
-python -m uvicorn backend.main:app --reload
+.\.venv\Scripts\python.exe -m uvicorn backend.main:app --reload
 ```
 
-API : `http://127.0.0.1:8000`
-
-Documentation interactive : `http://127.0.0.1:8000/docs`
-
-**Terminal 2 — Interface Streamlit**
+Dans le second, lancez l’interface.
 
 ```powershell
-streamlit run frontend/app.py
+.\.venv\Scripts\python.exe -m streamlit run frontend/app.py
 ```
 
-Streamlit affiche l'adresse locale de l'interface dans le terminal, généralement `http://localhost:8501`.
+Ouvrez [l’assistant EMSI](http://localhost:8501). L’API propose également un [contrôle de disponibilité](http://127.0.0.1:8000/health) et une [documentation interactive](http://127.0.0.1:8000/docs).
 
-> Si le point d'entrée, les variables d'environnement ou les commandes diffèrent dans ta version du dépôt, adapte ces instructions aux fichiers réellement présents.
+## Objectifs pédagogiques
 
-## 🧠 Fonctionnement du RAG
+Le projet met en pratique le développement d’une API REST, la gestion des accès par rôle et la persistance des conversations. Le pipeline RAG illustre comment relier une réponse générée localement aux documents qui la justifient.
 
-Le système RAG permet au chatbot de formuler des réponses à partir d'informations récupérées dans les documents indexés.
-
-1. **Préparation des documents** : les contenus universitaires sont chargés et traités.
-2. **Découpage** : les textes sont divisés en passages plus petits.
-3. **Vectorisation** : les passages sont transformés en embeddings.
-4. **Indexation** : les vecteurs et leurs métadonnées sont stockés dans ChromaDB.
-5. **Recherche sémantique** : la question de l'utilisateur est vectorisée et les passages pertinents sont récupérés.
-6. **Génération** : les passages récupérés servent de contexte au modèle de langage exécuté avec Ollama.
-7. **Réponse** : le chatbot fournit une réponse contextualisée à l'utilisateur.
-
-La qualité des réponses dépend de la pertinence des documents indexés et des passages retrouvés. Comme tout système génératif, le chatbot peut produire des réponses incomplètes ou incorrectes ; les informations importantes doivent être vérifiées auprès des sources universitaires officielles.
-
-## 🔒 Sécurité et bonnes pratiques
-
-- Ne publie jamais le fichier `.env`, les secrets ou les identifiants de connexion.
-- N'ajoute pas `.venv/` au dépôt.
-- Garde les données locales générées par ChromaDB hors du contrôle de version.
-- Vérifie les autorisations d'accès aux endpoints d'administration.
-- Évite d'exposer publiquement une instance de développement FastAPI avec `--reload`.
-- Protège les données personnelles et les documents importés.
-
-## 🛣️ Améliorations envisagées
-
-- Amélioration de la précision des réponses du chatbot.
-- Ajout de citations et de liens vers les sources universitaires.
-- Extension des données sur les établissements, les admissions et les services étudiants.
-- Automatisation de tâches avec n8n.
-- Ajout de tests automatisés pour le backend et le pipeline RAG.
-- Amélioration du suivi des conversations et de l'expérience utilisateur.
-- Déploiement sur une infrastructure adaptée.
-
-## 🎯 Objectifs pédagogiques
-
-Ce projet permet de mettre en pratique :
-
-- Le développement d'API REST avec FastAPI.
-- La conception d'une application Python modulaire.
-- La gestion de données avec PostgreSQL et SQLAlchemy.
-- L'intégration d'un LLM et d'un pipeline RAG.
-- La recherche sémantique avec une base vectorielle.
-- La création d'une interface avec Streamlit.
-- La gestion de versions avec Git et GitHub.
-- L'intégration de workflows d'automatisation.
-
-## 👨‍💻 Auteur
+## Auteur
 
 **Ettayeb Benchekroune**
-
 Étudiant en ingénierie informatique — Data Science & Intelligence Artificielle.
-
-Projet académique : **Smart University Assistant — Assistant universitaire intelligent**.
