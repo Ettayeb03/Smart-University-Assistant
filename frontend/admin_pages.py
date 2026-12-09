@@ -29,7 +29,7 @@ def render_admin_pages(api_request, user):
         return False
 
     st.markdown("## " + selected)
-    st.caption("Smart University Assistant · Université Cadi Ayyad")
+    st.caption("EMSI Assistant · École Marocaine des Sciences de l’Ingénieur")
     st.divider()
 
     if selected == "Documents":

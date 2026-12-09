@@ -3,7 +3,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    APP_NAME: str = "Smart University Assistant"
+    APP_NAME: str = "EMSI Assistant"
     APP_VERSION: str = "0.1.0"
     DEBUG: bool = True
 
@@ -16,6 +16,7 @@ class Settings(BaseSettings):
     JWT_SECRET_KEY: str
     JWT_ALGORITHM: str = "HS256"
     JWT_ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
+    VECTOR_COLLECTION: str = "emsi_documents"
 
     model_config = SettingsConfigDict(
         env_file=".env",

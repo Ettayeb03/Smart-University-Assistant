@@ -1,7 +1,9 @@
-﻿
+﻿#python -m uvicorn backend.main:app --reload
+#python -m streamlit run .\frontend\app.py
 from __future__ import annotations
 
 import os
+from html import escape
 from pathlib import Path
 from typing import Any
 
@@ -16,18 +18,25 @@ import streamlit as st
 API_URL = os.getenv("API_URL", "http://127.0.0.1:8000").rstrip("/")
 REQUEST_TIMEOUT = 30
 CHAT_TIMEOUT = 120
+MAX_DOCUMENT_SIZE_BYTES = 100 * 1024 * 1024
+MAX_DOCUMENT_SIZE_MB = MAX_DOCUMENT_SIZE_BYTES / (1024 * 1024)
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 LOGO_PATHS = [
-    BASE_DIR / "frontend" / "assets" / "uca_logo.png",
-    Path(__file__).resolve().parent / "assets" / "uca_logo.png",
+    BASE_DIR / "frontend" / "assets" / "emsi_logo.png",
+    Path(__file__).resolve().parent / "assets" / "emsi_logo.png",
 ]
+AUTH_COOKIE_NAME = "emsi_access_token"
+AUTH_COOKIE_COMPONENT = st.components.v1.declare_component(
+    "emsi_auth_cookie",
+    path=str(BASE_DIR / "frontend" / "components" / "auth_cookie"),
+)
 
 st.set_page_config(
-    page_title="UCA | Assistant universitaire",
+    page_title="EMSI | Assistant universitaire",
     page_icon="🎓",
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="collapsed",
 )
 
 
@@ -39,19 +48,19 @@ st.markdown(
     """
     <style>
     :root {
-        --uca-blue: #123b69;
-        --uca-dark: #0b2545;
-        --uca-orange: #ef8b24;
-        --uca-bg: #ffffff;
-        --uca-border: #e5e5e5;
-        --uca-text: #202123;
-        --uca-muted: #777777;
+        --emsi-green: #00843d;
+        --emsi-dark: #202123;
+        --emsi-orange: #e84e1b;
+        --emsi-bg: #ffffff;
+        --emsi-border: #e5e5e5;
+        --emsi-text: #202123;
+        --emsi-muted: #777777;
     }
 
-    /* Supprimer le header et les éléments Streamlit inutiles */
-    [data-testid="stHeader"],
+    /* Retirer la bande vide de l'en-tête Streamlit. */
     [data-testid="stToolbar"],
     [data-testid="stDecoration"],
+    [data-testid="stHeader"],
     #MainMenu,
     footer {
         display: none !important;
@@ -59,7 +68,7 @@ st.markdown(
 
     [data-testid="stMainBlockContainer"] {
         max-width: 100% !important;
-        padding-top: 0.75rem !important;
+        padding-top: 0.35rem !important;
         padding-bottom: 1rem !important;
     }
 
@@ -77,22 +86,25 @@ st.markdown(
         gap: 0.45rem;
     }
 
-    .uca-brand {
-        display: flex;
-        align-items: center;
-        gap: 10px;
+    .emsi-brand {
+        text-align: center;
         padding: 6px 2px 12px;
         margin-bottom: 4px;
     }
 
-    .uca-brand-title {
+    [data-testid="stSidebar"] [data-testid="stImage"] {
+        display: flex;
+        justify-content: center;
+    }
+
+    .emsi-brand-title {
         color: #202123;
         font-size: 16px;
         font-weight: 750;
         line-height: 1.25;
     }
 
-    .uca-brand-subtitle {
+    .emsi-brand-subtitle {
         color: #777;
         font-size: 11px;
         margin-top: 4px;
@@ -160,13 +172,13 @@ st.markdown(
     .page-title {
         font-size: 25px;
         font-weight: 750;
-        color: var(--uca-dark);
+        color: var(--emsi-dark);
         margin: 4px 0 18px;
     }
 
     .metric-card {
         background: #fff;
-        border: 1px solid var(--uca-border);
+        border: 1px solid var(--emsi-border);
         border-radius: 14px;
         padding: 18px;
         min-height: 120px;
@@ -179,7 +191,7 @@ st.markdown(
     }
 
     .metric-value {
-        color: var(--uca-blue);
+        color: var(--emsi-green);
         font-size: 29px;
         font-weight: 800;
         margin-top: 8px;
@@ -193,7 +205,7 @@ st.markdown(
 
     .panel {
         background: white;
-        border: 1px solid var(--uca-border);
+        border: 1px solid var(--emsi-border);
         border-radius: 14px;
         padding: 18px;
         margin-bottom: 14px;
@@ -208,7 +220,7 @@ st.markdown(
 
     .login-card {
         background: white;
-        border: 1px solid var(--uca-border);
+        border: 1px solid var(--emsi-border);
         border-radius: 20px;
         padding: 28px;
         box-shadow: 0 8px 30px rgba(20, 45, 80, 0.05);
@@ -216,7 +228,7 @@ st.markdown(
 
     .st-key-login_card {
         background: white;
-        border: 1px solid var(--uca-border);
+        border: 1px solid var(--emsi-border);
         border-radius: 20px;
         padding: 26px;
         box-shadow: 0 8px 30px rgba(20, 45, 80, 0.05);
@@ -230,6 +242,118 @@ st.markdown(
     .st-key-login_card [data-testid="stImage"] {
         display: flex;
         justify-content: center;
+    }
+
+    .st-key-login_card [data-testid="stImage"] img {
+        object-fit: contain;
+        max-width: 100%;
+    }
+
+    .st-key-top_navigation {
+        background: #00843d !important;
+        border-radius: 10px;
+        box-sizing: border-box;
+        margin: 0 0 20px;
+        min-height: 58px;
+        padding: 10px 12px;
+        position: relative;
+        width: 100%;
+        z-index: 2;
+    }
+
+    .st-key-top_navigation [data-testid="stHorizontalBlock"] {
+        align-items: center;
+    }
+
+    .st-key-top_navigation .stButton > button {
+        background: transparent !important;
+        border: 1px solid rgba(255, 255, 255, 0.45) !important;
+        color: #fff !important;
+        min-height: 38px;
+        white-space: nowrap;
+    }
+
+    .st-key-top_navigation .stButton > button:hover {
+        background: rgba(255, 255, 255, 0.14) !important;
+        border-color: #fff !important;
+    }
+
+    .st-key-top_navigation .stButton > button[kind="primary"] {
+        background: #fff !important;
+        border-color: #fff !important;
+        color: #006b32 !important;
+        font-weight: 700;
+    }
+
+    .nav-user {
+        color: #fff;
+        font-size: 13px;
+        overflow: hidden;
+        padding: 8px 4px;
+        text-align: right;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .nav-profile {
+        line-height: 1.2;
+        overflow: hidden;
+        padding: 3px 4px;
+        text-align: right;
+    }
+
+    .nav-profile-name {
+        color: #fff;
+        font-size: 13px;
+        font-weight: 750;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .nav-profile-role {
+        background: rgba(255, 255, 255, 0.16);
+        border: 1px solid rgba(255, 255, 255, 0.28);
+        border-radius: 999px;
+        color: #f0fff5;
+        display: inline-block;
+        font-size: 10px;
+        font-weight: 650;
+        margin-top: 4px;
+        padding: 2px 8px;
+    }
+
+    .st-key-chat_history_panel {
+        background: #f7f7f8;
+        border: 1px solid #e5e5e5;
+        border-radius: 12px;
+        box-sizing: border-box;
+        max-height: calc(100vh - 145px);
+        min-height: 68vh;
+        overflow-y: auto;
+        padding: 12px;
+        position: sticky;
+        top: 8px;
+    }
+
+    .st-key-chat_history_panel .stButton > button {
+        background: transparent !important;
+        border: 1px solid transparent !important;
+        color: #262626 !important;
+        min-height: 36px;
+        text-align: left;
+    }
+
+    .st-key-chat_history_panel .stButton > button:hover {
+        background: #e9e9eb !important;
+        border-color: transparent !important;
+    }
+
+    .st-key-chat_history_panel .stButton > button[kind="primary"] {
+        background: #e5e5e7 !important;
+        border-color: transparent !important;
+        color: #202123 !important;
+        font-weight: 700;
     }
 
     .small-muted {
@@ -287,10 +411,16 @@ st.markdown(
 
 DEFAULT_STATE = {
     "token": None,
+    "auth_max_age": 30 * 60,
+    "auth_cookie_checked": False,
+    "auth_cookie_action": "noop",
+    "auth_logged_out": False,
     "user": None,
     "page": "Chat",
     "active_conversation_id": None,
     "conversations": [],
+    "conversations_loaded": False,
+    "conversations_error": None,
     "messages": [],
     "login_error": None,
     "chat_draft": "",
@@ -568,6 +698,13 @@ def login_request(
                 token = get_first(body, "access_token", "token")
 
                 if token:
+                    try:
+                        st.session_state.auth_max_age = max(
+                            1,
+                            int(body.get("expires_in", 30 * 60)),
+                        )
+                    except (TypeError, ValueError):
+                        st.session_state.auth_max_age = 30 * 60
                     return str(token), None
 
             last_error = get_error_message(response)
@@ -592,6 +729,8 @@ def logout() -> None:
     for key, value in DEFAULT_STATE.items():
         st.session_state[key] = value
 
+    st.session_state.auth_logged_out = True
+    st.session_state.auth_cookie_action = "clear"
     st.rerun()
 
 
@@ -652,7 +791,7 @@ def render_login() -> None:
                 font-weight:800;
                 letter-spacing:1.8px;
                 margin-bottom:10px">
-                UNIVERSITÉ CADI AYYAD
+                ÉCOLE MAROCAINE DES SCIENCES DE L’INGÉNIEUR
             </div>
             <div style="
                 font-size:30px;
@@ -676,7 +815,7 @@ def render_login() -> None:
 
     with center:
         with st.container(key="login_card"):
-            render_logo(115)
+            render_logo(210)
 
             st.markdown(
                 """
@@ -700,7 +839,7 @@ def render_login() -> None:
             with st.form("login_form", clear_on_submit=False):
                 identifier = st.text_input(
                     "Adresse e-mail ou nom d'utilisateur",
-                    placeholder="exemple@uca.ac.ma",
+                    placeholder="exemple@emsi.ma",
                 )
 
                 password = st.text_input(
@@ -743,7 +882,10 @@ def render_login() -> None:
 
                         st.session_state.user = user
                         st.session_state.login_error = None
+                        st.session_state.auth_logged_out = False
                         st.session_state.conversations = []
+                        st.session_state.conversations_loaded = False
+                        st.session_state.conversations_error = None
                         st.session_state.messages = []
                         st.session_state.active_conversation_id = None
 
@@ -763,7 +905,7 @@ def render_login() -> None:
                 """
                 <div class="small-muted"
                      style="margin-top:18px;text-align:center">
-                    UCA · Assistant universitaire intelligent
+                    EMSI · Assistant universitaire intelligent
                 </div>
                 """,
                 unsafe_allow_html=True,
@@ -777,10 +919,30 @@ def render_login() -> None:
 def fetch_conversations(
     force: bool = False,
 ) -> list[dict[str, Any]]:
-    if not force and st.session_state.get("conversations"):
+    if (
+        not force
+        and st.session_state.get("conversations_loaded", False)
+    ):
         return st.session_state.conversations
 
-    payload = safe_get("/chat/conversations")
+    try:
+        response = api_request(
+            "GET",
+            "/chat/conversations",
+            timeout=REQUEST_TIMEOUT,
+        )
+        if response.ok:
+            payload = response_json(response)
+            st.session_state.conversations_error = None
+        else:
+            payload = None
+            st.session_state.conversations_error = get_error_message(response)
+    except requests.RequestException:
+        payload = None
+        st.session_state.conversations_error = (
+            "Impossible de charger l'historique. Vérifiez que l'API est active, "
+            "puis réessayez."
+        )
 
     conversations = extract_list(
         payload,
@@ -791,6 +953,7 @@ def fetch_conversations(
     )
 
     st.session_state.conversations = conversations
+    st.session_state.conversations_loaded = True
 
     return conversations
 
@@ -908,6 +1071,7 @@ def load_messages(cid: Any) -> list[dict[str, Any]]:
             {
                 "role": role,
                 "content": str(content),
+                "sources": get_first(item, "sources", default=[]) or [],
             }
         )
 
@@ -951,32 +1115,28 @@ def render_sidebar() -> None:
 
     with st.sidebar:
         # Logo et identité
-        st.markdown("<div class='uca-brand'>", unsafe_allow_html=True)
-
         logo_found = False
 
         for logo_path in LOGO_PATHS:
             if logo_path.exists():
-                st.image(str(logo_path), width=43)
+                st.image(str(logo_path), width=145)
                 logo_found = True
                 break
 
         if not logo_found:
-            st.markdown("🎓")
+            st.markdown("<div class='emsi-brand'>🎓</div>", unsafe_allow_html=True)
 
         st.markdown(
             """
-            <div>
-                <div class="uca-brand-title">UCA Assistant</div>
-                <div class="uca-brand-subtitle">
+            <div class="emsi-brand">
+                <div class="emsi-brand-title">EMSI Assistant</div>
+                <div class="emsi-brand-subtitle">
                     Assistant universitaire intelligent
                 </div>
             </div>
             """,
             unsafe_allow_html=True,
         )
-
-        st.markdown("</div>", unsafe_allow_html=True)
 
         # Nouvelle conversation
         if st.button(
@@ -1023,13 +1183,23 @@ def render_sidebar() -> None:
 
         # Historique
         st.markdown(
-            "<div class='sidebar-section'>Conversations</div>",
+            "<div class='sidebar-section'>Historique des conversations</div>",
             unsafe_allow_html=True,
         )
 
-        conversations = fetch_conversations(force=True)
+        conversations = fetch_conversations()
 
-        if not conversations:
+        if st.session_state.get("conversations_error"):
+            st.warning(st.session_state.conversations_error)
+            if st.button(
+                "↻ Réessayer l'historique",
+                key="retry_sidebar_conversations",
+                use_container_width=True,
+            ):
+                fetch_conversations(force=True)
+                st.rerun()
+
+        elif not conversations:
             st.caption("Vos conversations apparaîtront ici.")
 
         for item in conversations[:40]:
@@ -1512,6 +1682,7 @@ def render_users_management() -> None:
                         f"La création a échoué. Détail : {error}"
                     )
 
+
     # Recherche
     st.subheader(f"Liste des comptes ({len(users)})")
 
@@ -1799,6 +1970,119 @@ def render_users_management() -> None:
                 st.rerun()
 
 
+def render_top_navigation(role: str) -> None:
+    """Barre de navigation persistante pour tous les utilisateurs connectés."""
+    nav_items = (
+        [
+            ("Chat", "Assistant"),
+            ("Documents", "Documents"),
+            ("Dashboard", "Tableau de bord"),
+            ("Utilisateurs", "Utilisateurs"),
+        ]
+        if role == "admin"
+        else [("Chat", "Assistant")]
+    )
+
+    current_page = st.session_state.get("page", "Chat")
+    allowed_pages = {page for page, _label in nav_items}
+    if current_page not in allowed_pages:
+        current_page = "Chat" if role != "admin" else "Dashboard"
+        st.session_state.page = current_page
+
+    with st.container(key="top_navigation"):
+        columns = st.columns([1] * len(nav_items) + [2, 1])
+
+        for column, (page, label) in zip(columns, nav_items):
+            with column:
+                if st.button(
+                    label,
+                    key=f"top_nav_{page.lower()}",
+                    type="primary" if current_page == page else "secondary",
+                    use_container_width=True,
+                ) and current_page != page:
+                    st.session_state.page = page
+                    st.rerun()
+
+        user = st.session_state.get("user") or {}
+        with columns[-2]:
+            role_label = {
+                "admin": "Administrateur",
+                "enseignant": "Enseignant",
+                "etudiant": "Étudiant",
+            }.get(role, "Utilisateur")
+            st.markdown(
+                "<div class='nav-profile'>"
+                f"<div class='nav-profile-name'>{escape(display_name(user))}</div>"
+                f"<div class='nav-profile-role'>{escape(role_label)}</div>"
+                "</div>",
+                unsafe_allow_html=True,
+            )
+        with columns[-1]:
+            if st.button(
+                "Déconnexion",
+                key="top_nav_logout",
+                use_container_width=True,
+            ):
+                logout()
+
+
+def restore_auth_from_cookie() -> None:
+    """Restore and validate the browser session after a page refresh."""
+    if st.session_state.get("auth_cookie_checked", False):
+        return
+
+    st.session_state.auth_cookie_checked = True
+
+    if st.session_state.get("auth_logged_out", False):
+        return
+
+    cookies = st.context.cookies
+    token = (
+        cookies[AUTH_COOKIE_NAME]
+        if AUTH_COOKIE_NAME in cookies
+        else None
+    )
+    if not token:
+        return
+
+    st.session_state.token = token
+    user = load_current_user()
+
+    if not user:
+        st.session_state.token = None
+        st.session_state.auth_cookie_action = "clear"
+        return
+
+    st.session_state.user = user
+    st.session_state.page = (
+        "Dashboard" if normalize_role(user) == "admin" else "Chat"
+    )
+    st.session_state.conversations = []
+    st.session_state.conversations_loaded = False
+    st.session_state.conversations_error = None
+    st.session_state.messages = []
+    st.session_state.active_conversation_id = None
+
+
+def render_auth_cookie_bridge() -> None:
+    """Store or clear the validated JWT in the same-origin browser cookie."""
+    token = st.session_state.get("token")
+    if token:
+        action = "set"
+    else:
+        action = st.session_state.get("auth_cookie_action", "noop")
+
+    AUTH_COOKIE_COMPONENT(
+        action=action,
+        token=token or "",
+        cookie_name=AUTH_COOKIE_NAME,
+        max_age=int(st.session_state.get("auth_max_age", 30 * 60)),
+        key="emsi_auth_cookie_bridge",
+        default=None,
+        height=1,
+    )
+
+
 # ============================================================
 # 13. GESTION DES DOCUMENTS
 # ============================================================
@@ -1811,43 +2095,64 @@ def render_documents() -> None:
 
     st.subheader("Importer un document")
 
+    st.info(
+        "Limite par document : **100 Mo maximum**. "
+        "Formats acceptés : **PDF et TXT**. "
+        "Les fichiers plus volumineux seront refusés."
+    )
+
     uploaded = st.file_uploader(
         "Choisir un fichier PDF ou TXT",
         type=["pdf", "txt"],
-        help="Respectez la limite de taille configurée dans le backend.",
+        help="PDF ou TXT, jusqu'à 100 Mo par document.",
+        max_upload_size=100,
     )
 
-    if uploaded and st.button(
-        "Téléverser le document",
-        type="primary",
-    ):
-        try:
-            response = api_request(
-                "POST",
-                "/documents/upload",
-                files={
-                    "file": (
-                        uploaded.name,
-                        uploaded.getvalue(),
-                        uploaded.type
-                        or "application/octet-stream",
-                    )
-                },
-                timeout=CHAT_TIMEOUT,
+    if uploaded:
+        uploaded_size = uploaded.size
+        st.caption(
+            f"Fichier sélectionné : {uploaded.name} "
+            f"({uploaded_size / (1024 * 1024):.2f} Mo)"
+        )
+
+        if uploaded_size > MAX_DOCUMENT_SIZE_BYTES:
+            st.error(
+                f"Ce fichier dépasse la limite de "
+                f"{MAX_DOCUMENT_SIZE_MB:.0f} Mo. "
+                "Choisissez un document plus petit."
             )
 
-            if response.ok:
-                st.success("Document envoyé au backend.")
-                st.rerun()
-
-            else:
-                st.error(
-                    "Échec du téléversement : "
-                    f"{get_error_message(response)}"
+        elif st.button(
+            "Téléverser le document",
+            type="primary",
+        ):
+            try:
+                response = api_request(
+                    "POST",
+                    "/documents/upload",
+                    files={
+                        "file": (
+                            uploaded.name,
+                            uploaded.getvalue(),
+                            uploaded.type
+                            or "application/octet-stream",
+                        )
+                    },
+                    timeout=CHAT_TIMEOUT,
                 )
 
-        except requests.RequestException as exc:
-            st.error(f"Impossible de contacter l'API : {exc}")
+                if response.ok:
+                    st.success("Document envoyé au backend.")
+                    st.rerun()
+
+                else:
+                    st.error(
+                        "Échec du téléversement : "
+                        f"{get_error_message(response)}"
+                    )
+
+            except requests.RequestException as exc:
+                st.error(f"Impossible de contacter l'API : {exc}")
 
     st.divider()
     st.subheader("Documents disponibles")
@@ -2035,7 +2340,7 @@ def render_documents() -> None:
 # 14. CHATBOT
 # ============================================================
 
-def send_chat_message(question: str) -> str:
+def send_chat_message(question: str) -> dict[str, Any]:
     cid = st.session_state.get("active_conversation_id")
 
     payload_variants = [
@@ -2073,9 +2378,12 @@ def send_chat_message(question: str) -> str:
                 )
 
                 if answer is not None:
-                    return str(answer)
+                    return {
+                        "answer": str(answer),
+                        "sources": body.get("sources", []) or [],
+                    }
 
-                return str(body)
+                return {"answer": str(body), "sources": []}
 
             last_error = get_error_message(response)
 
@@ -2089,7 +2397,71 @@ def send_chat_message(question: str) -> str:
     raise RuntimeError(last_error)
 
 
+def render_chat_history_panel() -> None:
+    conversations = fetch_conversations()
+    with st.container(key="chat_history_panel"):
+        st.markdown("#### EMSI Assistant")
+        if st.button(
+            "＋ Nouvelle conversation",
+            key="chat_history_new_conversation",
+            type="primary",
+            use_container_width=True,
+        ):
+            create_conversation()
+            st.session_state.messages = []
+            st.session_state.chat_draft = ""
+            st.rerun()
+
+        st.markdown("**Historique**")
+        if st.button(
+            "↻ Actualiser",
+            key="refresh_chat_history_panel",
+            use_container_width=True,
+        ):
+            fetch_conversations(force=True)
+            st.rerun()
+
+        if st.session_state.get("conversations_error"):
+            st.warning(st.session_state.conversations_error)
+        elif not conversations:
+            st.caption("Vos conversations apparaîtront ici.")
+            return
+
+        for item in conversations:
+            cid = conversation_id(item)
+            if cid is None:
+                continue
+
+            title = conversation_title(item)
+            if st.button(
+                title,
+                key=f"assistant_page_history_{cid}",
+                use_container_width=True,
+                type=(
+                    "primary"
+                    if str(cid)
+                    == str(st.session_state.active_conversation_id)
+                    else "secondary"
+                ),
+                help=title,
+            ):
+                st.session_state.active_conversation_id = cid
+                st.session_state.messages = load_messages(cid)
+                st.session_state.chat_draft = ""
+                st.rerun()
+
+
 def render_chat() -> None:
+    history_col, assistant_col = st.columns([1, 3], gap="large")
+
+    with history_col:
+        render_chat_history_panel()
+
+    with assistant_col:
+        render_chat_conversation()
+
+
+def render_chat_conversation() -> None:
     user = st.session_state.user or {}
     role = normalize_role(user)
 
@@ -2112,7 +2484,7 @@ def render_chat() -> None:
                     color:#777;
                     font-size:14px;
                     margin-top:10px">
-                    Votre assistant intelligent pour la vie universitaire à l'UCA.
+                    Votre assistant intelligent pour les études et les services de l’EMSI.
                 </div>
             </div>
             """,
@@ -2120,9 +2492,9 @@ def render_chat() -> None:
         )
 
         prompts = [
-            "Quels sont les établissements de l'UCA ?",
-            "Comment se déroule l'inscription ?",
-            "Quelles sont les conditions d'admission ?",
+            "Quelles formations d’ingénieur propose l’EMSI ?",
+            "Dans quelles villes se trouvent les campus EMSI ?",
+            "Comment candidater à l’EMSI ?",
         ]
 
         prompt_cols = st.columns(3)
@@ -2143,6 +2515,11 @@ def render_chat() -> None:
             message.get("role", "assistant")
         ):
             st.markdown(message.get("content", ""))
+            for source in message.get("sources", []):
+                source_url = source.get("url")
+                source_title = source.get("title") or source.get("source") or "Source EMSI"
+                if source_url:
+                    st.markdown(f"Source : [{source_title}]({source_url})")
 
     # Saisie du message
     question = st.chat_input("Posez votre question...")
@@ -2176,9 +2553,11 @@ def render_chat() -> None:
         st.markdown(question)
 
     with st.chat_message("assistant"):
+        result: dict[str, Any] = {"sources": []}
         with st.spinner("L'assistant prépare sa réponse..."):
             try:
-                answer = send_chat_message(question)
+                result = send_chat_message(question)
+                answer = result["answer"]
 
             except RuntimeError as exc:
                 answer = (
@@ -2189,11 +2568,17 @@ def render_chat() -> None:
                 )
 
         st.markdown(answer)
+        for source in result.get("sources", []):
+            source_url = source.get("url")
+            source_title = source.get("title") or source.get("source") or "Source EMSI"
+            if source_url:
+                st.markdown(f"Source : [{source_title}]({source_url})")
 
     st.session_state.messages.append(
         {
             "role": "assistant",
             "content": answer,
+            "sources": result.get("sources", []),
         }
     )
 
@@ -2207,8 +2592,11 @@ def render_chat() -> None:
 # ============================================================
 
 def main() -> None:
+    restore_auth_from_cookie()
+
     if not st.session_state.get("token"):
         render_login()
+        render_auth_cookie_bridge()
         return
 
     if not st.session_state.get("user"):
@@ -2229,7 +2617,7 @@ def main() -> None:
     if role != "admin" and st.session_state.page in admin_pages:
         st.session_state.page = "Chat"
 
-    render_sidebar()
+    render_top_navigation(role)
 
     current_page = st.session_state.page
 
@@ -2244,6 +2632,8 @@ def main() -> None:
 
     else:
         render_chat()
+
+    render_auth_cookie_bridge()
 
 
 if __name__ == "__main__":

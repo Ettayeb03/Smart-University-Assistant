@@ -6,7 +6,7 @@ from backend.core.config import settings
 
 app = FastAPI(
     title=settings.APP_NAME,
-    description="Assistant intelligent pour les services universitaires.",
+    description="Assistant intelligent consacré à l’EMSI et à ses formations.",
     version=settings.APP_VERSION,
     debug=settings.DEBUG,
 )

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>
+      html,
+      body {
+        width: 1px;
+        height: 1px;
+        margin: 0;
+        overflow: hidden;
+      }
+    </style>
+  </head>
+  <body>
+    <script>
+      const COOKIE_NAME = "emsi_access_token";
+      let lastActionSignature = "";
+
+      function sendToStreamlit(type, payload = {}) {
+        window.parent.postMessage(
+          { isStreamlitMessage: true, type, ...payload },
+          "*",
+        );
+      }
+
+      function setAuthCookie(name, token, maxAge) {
+        const secure = window.location.protocol === "https:" ? "; Secure" : "";
+        document.cookie =
+          `${name}=${token}; Path=/; Max-Age=${maxAge}; SameSite=Lax${secure}`;
+      }
+
+      function clearAuthCookie(name) {
+        const secure = window.location.protocol === "https:" ? "; Secure" : "";
+        document.cookie =
+          `${name}=; Path=/; Max-Age=0; SameSite=Lax${secure}`;
+      }
+
+      window.addEventListener("message", (event) => {
+        const message = event.data;
+        if (!message || message.type !== "streamlit:render") return;
+
+        const args = message.args || {};
+        const signature = JSON.stringify([
+          args.action,
+          args.token,
+          args.cookie_name,
+          args.max_age,
+        ]);
+        if (signature === lastActionSignature) return;
+        lastActionSignature = signature;
+
+        const cookieName = args.cookie_name || COOKIE_NAME;
+        if (args.action === "set" && args.token) {
+          setAuthCookie(cookieName, args.token, args.max_age || 1800);
+          sendToStreamlit("streamlit:setComponentValue", {
+            value: { status: "stored" },
+          });
+        } else if (args.action === "clear") {
+          clearAuthCookie(cookieName);
+          sendToStreamlit("streamlit:setComponentValue", {
+            value: { status: "cleared" },
+          });
+        }
+      });
+
+      sendToStreamlit("streamlit:componentReady", { apiVersion: 1 });
+      sendToStreamlit("streamlit:setFrameHeight", { height: 1 });
+    </script>
+  </body>
+</html>
