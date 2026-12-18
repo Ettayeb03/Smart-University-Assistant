@@ -8,6 +8,18 @@ Exemples de questions à poser dans l’interface :
 - Quelles formations d’ingénieur propose l’école ?
 - Comment déposer ma candidature ?
 
+## Aperçu de l'application
+
+Les captures ci-dessous proviennent de l'environnement local de démonstration. Les comptes et les indicateurs affichés ne constituent pas des statistiques réelles de l'EMSI.
+
+| Connexion | Assistant | Administration |
+| --- | --- | --- |
+| ![Connexion](docs/screenshots/connexion.jpg) | ![Assistant conversationnel](docs/screenshots/assistant.jpg) | ![Tableau de bord](docs/screenshots/dashboard.jpg) |
+
+## Contexte et objectifs
+
+Le projet répond à un besoin d'accès rapide aux informations universitaires dispersées entre pages et documents. Il vise à centraliser la recherche, produire des réponses contextualisées, permettre la vérification des sources et proposer une administration des comptes et des documents.
+
 ## Fonctionnalités
 
 - **Assistant conversationnel.** Les conversations sont enregistrées par compte. Le panneau de gauche permet de reprendre un échange dont le titre est tiré du premier message.
@@ -20,6 +32,39 @@ Exemples de questions à poser dans l’interface :
 L’interface **Streamlit** communique avec l’API **FastAPI**. L’API utilise **SQLAlchemy** pour enregistrer les comptes, les conversations et les messages dans **PostgreSQL**.
 
 Pour répondre à une question, le service RAG calcule sa représentation vectorielle avec **Sentence Transformers**, recherche les passages proches dans **ChromaDB**, puis transmet le contexte au modèle local **Qwen 2.5** via **Ollama**. Chaque passage conserve le titre et l’URL de sa page d’origine.
+
+### Architecture globale
+
+```mermaid
+flowchart LR
+    U["Utilisateur"] --> F["Streamlit"]
+    F --> A["FastAPI"]
+    A --> P["PostgreSQL"]
+    A --> R["Service RAG"]
+    R --> E["Sentence Transformers"]
+    R --> C["ChromaDB"]
+    R --> O["Ollama · Qwen 2.5 3B"]
+    O --> R
+    R --> A
+```
+
+### Pipeline RAG
+
+```mermaid
+flowchart LR
+    S["Sources EMSI"] --> X["Extraction et découpage"]
+    X --> I["Embeddings"]
+    I --> V["Index ChromaDB"]
+    Q["Question"] --> QE["Vectorisation"]
+    QE --> V
+    V --> T["Passages filtrés"]
+    T --> L["LLM local"]
+    L --> R["Réponse et sources"]
+```
+
+La recherche utilise la distance cosinus et écarte les passages dont la distance dépasse le seuil configurable (`RAG_MAX_COSINE_DISTANCE`, 0,72 par défaut dans le code consulté). L'API transmet jusqu'à six messages précédents au service RAG, qui sélectionne jusqu'à quatre messages récents pour son contexte. L'importation et l'extraction des documents sont distinctes de leur indexation vectorielle.
+
+Le RAG peut réduire le risque d'hallucinations, sans garantir l'exactitude de toutes les réponses.
 
 | Emplacement | Rôle |
 | --- | --- |
@@ -92,6 +137,30 @@ Ouvrez [l’assistant EMSI](http://localhost:8501). L’API propose également u
 ## Objectifs pédagogiques
 
 Le projet met en pratique le développement d’une API REST, la gestion des accès par rôle et la persistance des conversations. Le pipeline RAG illustre comment relier une réponse générée localement aux documents qui la justifient.
+
+## Tests et validation
+
+La grille de tests proposée est disponible dans [docs/VALIDATION.md](docs/VALIDATION.md). Elle couvre l'authentification, les droits, la recherche sémantique, les relances, les sources et l'import documentaire. Les résultats quantitatifs ne sont pas encore mesurés sur un jeu de référence.
+
+## Organisation GitHub
+
+Pour une nouvelle fonctionnalité, créer une branche, sélectionner les fichiers concernés, effectuer un commit explicite, puis ouvrir une Pull Request.
+
+```bash
+git switch -c feature/amélioration-rag
+git add chemin/du/fichier
+git commit -m "feat: improve RAG pipeline"
+git push -u origin feature/amélioration-rag
+```
+
+Exemple de workflow à appliquer aux contributions réelles ; il ne constitue pas un historique de contributions.
+
+## Perspectives
+
+- Automatiser l'actualisation du corpus officiel.
+- Évaluer l'exactitude, la pertinence des sources et les réponses hors corpus.
+- Mesurer et optimiser la latence.
+- Étudier le déploiement et l'assistance multilingue.
 
 ## Auteur
 
