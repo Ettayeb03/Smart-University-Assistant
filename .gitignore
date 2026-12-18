@@ -1,0 +1,37 @@
+# Python / virtual environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+
+# Editors and operating systems
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Local generated data and uploaded documents
+/storage/rag/chroma/
+/storage/documents/*
+!/storage/documents/.gitkeep
+*.sqlite
+*.sqlite3
+
+# Model binaries and logs
+*.gguf
+*.safetensors
+*.pt
+*.pth
+*.log
