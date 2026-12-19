@@ -1,53 +1,48 @@
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from datetime import datetime, timezone
+import logging
+from pathlib import Path
+from threading import Lock
+import uuid
+
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
+from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from backend.core.config import settings
 from backend.core.database import get_db
-from backend.core.security import hash_password
-from backend.models.user import User
-from backend.schemas.user import (
-    UserCreate,
-    UserResponse,
-    UserCreateAdmin,
-    UserUpdateAdmin,
-)
-from fastapi.security import OAuth2PasswordBearer
-from jwt.exceptions import InvalidTokenError
-from fastapi.security import OAuth2PasswordRequestForm
-
-from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy.orm import Session
-
-from backend.core.permissions import get_current_user as get_authenticated_user
-from backend.models.document import Document
-from backend.schemas.document import (
-    DocumentResponse,
-    DocumentUpdateAdmin,
+from backend.core.permissions import (
+    get_current_user as get_authenticated_user,
+    require_admin,
 )
 from backend.core.security import (
     create_access_token,
-    decode_access_token,
+    hash_password,
     verify_password,
 )
+from backend.models.conversation import Conversation
+from backend.models.document import Document
+from backend.models.message import Message
+from backend.models.user import User
+from backend.schemas.chat import ChatAskRequest, ChatAskResponse
+from backend.schemas.conversation import (
+    ConversationCreate,
+    ConversationResponse,
+    ConversationUpdate,
+    MessageResponse,
+)
+from backend.schemas.document import DocumentResponse, DocumentUpdateAdmin
+from backend.schemas.user import (
+    TokenResponse,
+    UserCreate,
+    UserCreateAdmin,
+    UserLogin,
+    UserResponse,
+    UserUpdateAdmin,
+)
 
-from threading import Lock
-
-from backend.schemas.user import TokenResponse, UserLogin
-from backend.core.oauth2 import oauth2_scheme
-from backend.core.permissions import require_admin
-
-import os
-import uuid
-from pathlib import Path
-
-from fastapi import File, UploadFile
-from sqlalchemy.exc import SQLAlchemyError
-
-from backend.core.permissions import require_admin
-from datetime import datetime, timezone
-
+logger = logging.getLogger(__name__)
 router = APIRouter()
 
 @router.get("/")
@@ -182,27 +177,9 @@ def login_for_swagger(
 
 @router.get("/auth/me", response_model=UserResponse)
 def read_current_user(
-    token: str = Depends(oauth2_scheme),
-    db: Session = Depends(get_db),
+    current_user: User = Depends(get_authenticated_user),
 ):
-    credentials_error = HTTPException(
-        status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="Jeton invalide ou expiré.",
-        headers={"WWW-Authenticate": "Bearer"},
-    )
-
-    try:
-        payload = decode_access_token(token)
-        user_id = int(payload["sub"])
-    except (InvalidTokenError, KeyError, TypeError, ValueError):
-        raise credentials_error
-
-    user = db.query(User).filter(User.id == user_id).first()
-
-    if not user or not user.is_active or user.is_deleted:
-        raise credentials_error
-
-    return user
+    return current_user
 
 
 
@@ -703,7 +680,6 @@ def process_document(
             detail="Erreur interne lors du traitement du document.",
         ) from exc
 
-from backend.schemas.chat import ChatAskRequest, ChatAskResponse
 _rag_service = None
 _rag_lock = Lock()
 
@@ -729,11 +705,11 @@ def ask_chatbot(
     if not question:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="La question ne peut pas ?tre vide.",
+            detail="La question ne peut pas être vide.",
         )
 
     try:
-        # Retrouver une conversation appartenant ? l'utilisateur.
+        # Retrouver une conversation appartenant à l'utilisateur.
         if request.conversation_id is not None:
             conversation = (
                 db.query(Conversation)
@@ -784,7 +760,7 @@ def ask_chatbot(
         db.add(user_message)
         db.commit()
 
-        # R?cup?rer les messages pr?c?dents pour comprendre les questions de suivi.
+        # Récupérer les messages précédents pour comprendre les questions de suivi.
         previous_messages = (
             db.query(Message)
             .filter(
@@ -801,15 +777,13 @@ def ask_chatbot(
             for message in reversed(previous_messages)
         ]
 
-        # G?n?rer la r?ponse ? partir des documents index?s et de l'historique.
-        rag_service = get_rag_service()
-        result = rag_service.answer(
-            question=question,
-            top_k=request.top_k,
-            history=history,
-        )
+        # Générer la réponse à partir des documents indexés et de l'historique.
+        from backend.services.document_summary import named_document_summary
+        result = named_document_summary(question, db, PROJECT_ROOT)
+        if result is None:
+            result = get_rag_service().answer(question=question, top_k=request.top_k, history=history)
 
-        # Enregistrer la r?ponse et ses sources uniquement si le RAG r?ussit.
+        # Enregistrer la réponse et ses sources uniquement si le RAG réussit.
         assistant_message = Message(
             conversation_id=conversation.id,
             role="assistant",
@@ -841,22 +815,13 @@ def ask_chatbot(
 
     except Exception as exc:
         db.rollback()
-        import logging
-        logging.getLogger(__name__).exception(
-            "Erreur lors de l'enregistrement ou de la g?n?ration du message."
+        logger.exception(
+            "Erreur lors de l'enregistrement ou de la génération du message."
         )
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Une erreur est survenue lors du traitement du message.",
         ) from exc
-
-from backend.models.conversation import Conversation
-from backend.models.message import Message
-from backend.schemas.conversation import (
-    ConversationCreate,
-    ConversationResponse,
-    MessageResponse,
-)
 
 
 def make_conversation_title(first_message: str) -> str:
@@ -970,9 +935,6 @@ def list_conversation_messages(
     )
 
 
-from backend.schemas.conversation import ConversationUpdate
-
-
 @router.patch(
     "/chat/conversations/{conversation_id}",
     response_model=ConversationResponse,
@@ -1002,7 +964,7 @@ def update_conversation(
     if not title:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="Le nom de la conversation ne peut pas ?tre vide.",
+            detail="Le nom de la conversation ne peut pas être vide.",
         )
 
     conversation.title = title
@@ -1037,4 +999,4 @@ def delete_conversation(
     db.delete(conversation)
     db.commit()
 
-    return {"message": "Conversation supprim?e avec succ?s."}
+    return {"message": "Conversation supprimée avec succès."}

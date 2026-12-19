@@ -1,37 +1,52 @@
-# Python / virtual environments
+# Python
 __pycache__/
 *.py[cod]
+*.pyo
+*.pyd
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+
+# Environnements virtuels
 .venv/
 venv/
 env/
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
-.coverage
-htmlcov/
 
-# Local configuration and credentials
+# Secrets et variables d'environnement
 .env
 .env.*
 !.env.example
-.streamlit/secrets.toml
 
-# Editors and operating systems
+# IDE
 .vscode/
 .idea/
+
+# Système
 .DS_Store
 Thumbs.db
+desktop.ini
 
-# Local generated data and uploaded documents
-/storage/rag/chroma/
-/storage/documents/*
-!/storage/documents/.gitkeep
+# Logs et fichiers temporaires
+*.log
+*.tmp
+
+# Bases de données locales
+*.db
 *.sqlite
 *.sqlite3
 
-# Model binaries and logs
-*.gguf
-*.safetensors
-*.pt
+# Modèles IA et gros fichiers générés
 *.pth
-*.log
+*.pt
+*.onnx
+*.safetensors
+
+storage/rag/chroma/
+storage/documents/*
+!storage/documents/.gitkeep
+lo_profile/
+.streamlit/secrets.toml
+.ruff_cache/
+.coverage
+htmlcov/
+*.gguf

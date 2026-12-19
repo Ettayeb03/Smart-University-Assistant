@@ -1,13 +1,10 @@
 
 from pathlib import Path
-import os
 
 import pymupdf
 import pytesseract
 from PIL import Image
 from pypdf import PdfReader
-
-from backend.core.config import settings
 
 
 class DocumentExtractionError(Exception):
@@ -89,16 +86,19 @@ def extract_text_from_file(file_path: str | Path) -> str:
                     )
 
                 pages_text = []
+                ocr_failures = []
 
                 for page_index, page in enumerate(reader.pages):
                     page_text = (page.extract_text() or "").strip()
 
                     # L'OCR est utilisé uniquement si le texte est absent
                     if len(page_text) < 20:
-                        page_text = _extract_pdf_page_with_ocr(
-                            pdf_document,
-                            page_index,
-                        )
+                        try:
+                            page_text = _extract_pdf_page_with_ocr(pdf_document, page_index) or page_text
+                        except DocumentExtractionError:
+                            ocr_failures.append(str(page_index + 1))
+                            if not any(c.isalpha() for c in page_text):
+                                continue
 
                     if page_text:
                         pages_text.append(
@@ -106,6 +106,8 @@ def extract_text_from_file(file_path: str | Path) -> str:
                         )
 
                 text = "\n\n".join(pages_text)
+                if ocr_failures and text:
+                    text += "\n[OCR indisponible pour les pages : " + ", ".join(ocr_failures) + "]"
 
         else:
             raise DocumentExtractionError(

@@ -3,10 +3,9 @@ from fastapi import Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from backend.core.database import get_db
+from backend.core.oauth2 import oauth2_scheme
 from backend.core.security import decode_access_token
 from backend.models.user import User
-from backend.schemas.user import UserResponse
-from backend.core.oauth2 import oauth2_scheme
 from jwt.exceptions import InvalidTokenError
 
 
@@ -29,7 +28,7 @@ def get_current_user(
     user = db.query(User).filter(User.id == user_id).first()
 
     if not user or not user.is_active or user.is_deleted:
-    	raise credentials_error
+        raise credentials_error
 
     return user
 
