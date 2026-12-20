@@ -166,3 +166,24 @@ Exemple de workflow à appliquer aux contributions réelles ; il ne constitue pa
 
 **Ettayeb Benchekroune**
 Étudiant en ingénierie informatique — Data Science & Intelligence Artificielle.
+## Vérifications automatiques (CI/CT)
+
+Le projet utilise GitHub Actions. Détails complets dans [`docs/CI_CT.md`](docs/CI_CT.md).
+
+| Workflow | Déclencheur | Rôle |
+|---|---|---|
+| `ci.yml` | chaque push / pull request | Ruff (qualité), Bandit (sécurité), Pytest (unitaires + intégration) sur Python 3.11 et 3.12, couverture ≥ 85 % |
+| `ct.yml` | chaque lundi, manuel, ou changement du corpus / du RAG | évalue la recherche documentaire (hit-rate, MRR), actualise le corpus EMSI et ne le commite que s'il passe le garde-fou |
+
+Lancer les mêmes contrôles en local :
+
+```bash
+python -m pip install -r requirements-ci.txt          # outils + dépendances légères (sans PyTorch)
+ruff check backend scripts tests
+bandit -r backend scripts -ll
+python -m pytest                                       # couverture et seuil configurés dans pyproject.toml
+python scripts/evaluate_retrieval.py --report-dir reports/ct
+```
+
+Les tests n'ont besoin ni de PostgreSQL (SQLite en mémoire), ni d'Ollama, ni de ChromaDB (composants simulés).
+Les identifiants utilisés par la CI sont factices.

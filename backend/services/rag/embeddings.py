@@ -1,12 +1,13 @@
 
-from sentence_transformers import SentenceTransformer
-
 
 MODEL_NAME = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
 
 
 class EmbeddingService:
     def __init__(self) -> None:
+        # Import tardif : évite de charger PyTorch tant que le service n'est pas utilisé.
+        from sentence_transformers import SentenceTransformer
+
         self.model = SentenceTransformer(MODEL_NAME)
 
     def encode_texts(self, texts: list[str]) -> list[list[float]]:

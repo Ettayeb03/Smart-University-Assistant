@@ -1,11 +1,15 @@
 
+import logging
 import os
 import re
+
 import requests
 
 from backend.services.rag.embeddings import EmbeddingService
 from backend.services.rag.vector_store import VectorStore
 
+
+logger = logging.getLogger(__name__)
 
 # ============================================================
 # CONFIGURATION
@@ -118,7 +122,8 @@ class RAGService:
                 where={"document_id": document_id}
             )
         except Exception:
-            pass
+            # Première indexation : rien à supprimer, on continue.
+            logger.debug("Aucun ancien passage à supprimer pour %s.", document_id)
 
         self.vector_store.add_chunks(
             ids=ids,
