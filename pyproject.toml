@@ -1,0 +1,41 @@
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+extend-exclude = ["archive", "docs", "storage", "./models"]
+
+[tool.ruff.lint]
+# Erreurs de syntaxe/logique (E, F), bugs probables (B), avertissements (W).
+select = ["E4", "E7", "E9", "F", "B", "W"]
+ignore = [
+    "B008",  # Depends(...) dans les signatures : convention officielle de FastAPI
+    "B904",  # raise ... from : refactor hors périmètre CI
+]
+
+[tool.ruff.lint.per-file-ignores]
+"scripts/*.py" = ["E402"]   # sys.path modifié avant les imports du projet
+"tests/*.py" = ["E402"]     # variables d'environnement définies avant les imports
+"frontend/*.py" = ["E402"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+markers = [
+    "integration: tests d'intégration API + base de données SQLite en mémoire",
+]
+filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.coverage.run]
+source = ["backend", "scripts"]
+branch = true
+omit = ["scripts/index_uca*.py"]
+
+[tool.coverage.report]
+fail_under = 85
+show_missing = true
+skip_covered = false
+exclude_lines = [
+    "pragma: no cover",
+    "if __name__ == .__main__.:",
+    "if TYPE_CHECKING:",
+]

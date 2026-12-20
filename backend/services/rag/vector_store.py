@@ -3,8 +3,6 @@ from pathlib import Path
 
 from backend.core.config import settings
 
-import chromadb
-
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 CHROMA_PATH = PROJECT_ROOT / "storage" / "rag" / "chroma"
@@ -12,6 +10,9 @@ CHROMA_PATH = PROJECT_ROOT / "storage" / "rag" / "chroma"
 
 class VectorStore:
     def __init__(self, collection_name: str | None = None):
+        # Import tardif : chromadb n'est chargé que lorsque l'index vectoriel est utilisé.
+        import chromadb
+
         collection_name = collection_name or settings.VECTOR_COLLECTION
         CHROMA_PATH.mkdir(parents=True, exist_ok=True)
 

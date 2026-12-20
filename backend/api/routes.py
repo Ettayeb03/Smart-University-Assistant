@@ -126,7 +126,7 @@ def login_user(
             headers={"WWW-Authenticate": "Bearer"},
         )
 
-    if not user.is_active or user.is_deleted:        
+    if not user.is_active or user.is_deleted:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Ce compte est désactivé.",
