@@ -1,0 +1,7 @@
+/artifacts/
+/mlflow.db*
+__pycache__/
+*.pyc
+
+reports/results_*.csv
+reports/results_*.json

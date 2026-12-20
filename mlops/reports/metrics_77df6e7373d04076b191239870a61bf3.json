@@ -1,0 +1,10 @@
+{
+  "total_questions": 50,
+  "average_latency": 0.5135299999999999,
+  "p95_latency": 1.0838149999999998,
+  "error_rate": 0.0,
+  "keyword_accuracy": 0.3259259259259259,
+  "semantic_similarity": 0.3838664704248073,
+  "source_accuracy": 0.5333333333333333,
+  "refusal_accuracy": 1.0
+}
