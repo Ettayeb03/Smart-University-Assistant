@@ -187,3 +187,7 @@ python scripts/evaluate_retrieval.py --report-dir reports/ct
 
 Les tests n'ont besoin ni de PostgreSQL (SQLite en mémoire), ni d'Ollama, ni de ChromaDB (composants simulés).
 Les identifiants utilisés par la CI sont factices.
+
+## Tests de performance Apache JMeter
+
+Consulter [la documentation JMeter](tests/performance/README.md).
