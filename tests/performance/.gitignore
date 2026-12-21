@@ -1,0 +1,9 @@
+results/*
+reports/*
+!results/.gitkeep
+!reports/.gitkeep
+data/users.csv
+*.jtl
+*.log
+__pycache__/
+.env

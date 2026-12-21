@@ -1,0 +1,154 @@
+name: CT
+
+# Tests continus (CT) : à chaque évolution du corpus ou du pipeline RAG, et chaque semaine,
+# on vérifie que l'assistant retrouve toujours la bonne information (garde-fou qualité IA).
+on:
+  schedule:
+    - cron: "17 5 * * 1" # chaque lundi à 05:17 UTC
+  workflow_dispatch:
+    inputs:
+      refresh_data:
+        description: "Re-collecter le site officiel EMSI et commiter si le contenu a changé"
+        type: boolean
+        default: false
+      min_hit_rate:
+        description: "Seuil minimal de hit-rate (0 à 1)"
+        default: "0.8"
+  push:
+    paths:
+      - "data/emsi/**"
+      - "evaluation/**"
+      - "scripts/evaluate_retrieval.py"
+      - "scripts/index_emsi_rag.py"
+      - "scripts/scrape_emsi.py"
+      - "scripts/corpus_changed.py"
+      - "backend/services/rag/**"
+      - "mlops/**"
+      - ".github/workflows/ct.yml"
+  pull_request:
+    paths:
+      - "data/emsi/**"
+      - "evaluation/**"
+      - "scripts/evaluate_retrieval.py"
+      - "scripts/index_emsi_rag.py"
+      - "scripts/scrape_emsi.py"
+      - "scripts/corpus_changed.py"
+      - "backend/services/rag/**"
+      - "mlops/**"
+      - ".github/workflows/ct.yml"
+
+concurrency:
+  group: ct-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  DB_PASSWORD: ci-only-password
+  JWT_SECRET_KEY: ci-only-secret-key-with-at-least-32-characters
+  MIN_HIT_RATE: ${{ inputs.min_hit_rate || '0.8' }}
+
+jobs:
+  evaluate:
+    name: Évaluation du corpus et de la recherche
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements-ci.txt
+      - name: Installer les dépendances
+        run: python -m pip install --upgrade pip && python -m pip install -r requirements-ci.txt
+      - name: Tests du pipeline d'évaluation et de collecte
+        run: python -m pytest tests/unit/test_evaluate_retrieval.py tests/unit/test_scrape_emsi.py tests/unit/test_index_emsi_rag.py tests/unit/test_corpus_changed.py --no-cov -q
+      - name: Évaluer le corpus versionné (hit-rate, MRR)
+        run: python scripts/evaluate_retrieval.py --k 5 --min-hit-rate "$MIN_HIT_RATE" --report-dir reports/ct
+      - name: Tests MLOps (si présents)
+        run: |
+          if [ -d mlops/tests ]; then
+            python -m pytest mlops/tests --no-cov -q
+          else
+            echo "mlops/tests absent : tests MLOps ignorés."
+          fi
+      - name: Évaluation MLflow de l'équipe MLOps (si présente)
+        env:
+          MLFLOW_TRACKING_URI: ${{ vars.MLFLOW_TRACKING_URI || '' }}
+          MLFLOW_EXPERIMENT_NAME: ${{ vars.MLFLOW_EXPERIMENT_NAME || 'smart-university-rag' }}
+          MLFLOW_OUTPUT_DIR: reports/mlflow
+        run: |
+          if [ -f mlops/evaluate.py ]; then
+            mkdir -p "$MLFLOW_OUTPUT_DIR"
+            python mlops/evaluate.py --ci
+          else
+            echo "mlops/evaluate.py absent (PR #1 pas encore fusionnée) : étape ignorée."
+          fi
+      - name: Archiver les rapports d'évaluation
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ct-evaluation-report
+          path: reports/ct/
+          if-no-files-found: ignore
+
+  refresh-data:
+    name: Actualisation des données EMSI
+    needs: evaluate
+    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.refresh_data)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: emsi-data-refresh
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements-ci.txt
+      - name: Installer les dépendances
+        run: python -m pip install --upgrade pip && python -m pip install -r requirements-ci.txt
+      - name: Sauvegarder le corpus actuel
+        run: cp data/emsi/emsi_rag_documents.jsonl "$RUNNER_TEMP/corpus_before.jsonl"
+      - name: Collecter les pages autorisées (robots.txt respecté)
+        run: python scripts/scrape_emsi.py
+      - name: Le contenu a-t-il vraiment changé ?
+        id: diff
+        run: python scripts/corpus_changed.py "$RUNNER_TEMP/corpus_before.jsonl" data/emsi/emsi_rag_documents.jsonl
+      - name: Garde-fou qualité sur le nouveau corpus
+        if: steps.diff.outputs.changed == 'true'
+        run: python scripts/evaluate_retrieval.py --k 5 --min-hit-rate "$MIN_HIT_RATE" --report-dir reports/ct-refresh
+      - name: Réindexer ChromaDB si le corpus a changé
+        if: steps.diff.outputs.changed == 'true'
+        run: |
+          if [ -f scripts/index_emsi_rag.py ]; then
+            python scripts/index_emsi_rag.py
+          else
+            echo "scripts/index_emsi_rag.py absent : réindexation ignorée."
+          fi
+      - name: Commiter le corpus validé
+        if: steps.diff.outputs.changed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/emsi/emsi_rag_documents.jsonl
+          git commit -m "data: refresh EMSI knowledge corpus"
+          git push
+      - name: Aucun changement de contenu
+        if: steps.diff.outputs.changed != 'true'
+        run: |
+          echo "Contenu EMSI inchangé : rien à commiter." | tee -a "$GITHUB_STEP_SUMMARY"
+          git checkout -- data/emsi/emsi_rag_documents.jsonl
+      - name: Archiver les rapports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ct-refresh-report
+          path: reports/ct-refresh/
+          if-no-files-found: ignore
