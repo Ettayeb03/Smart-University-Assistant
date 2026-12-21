@@ -139,3 +139,91 @@ Les fichiers locaux suivants sont exclus du versionnement :
 Cette partie MLOps permet d'assurer la traçabilité des expériences, la comparaison des configurations RAG et la gestion des versions du modèle.
 
 La configuration sélectionnée constitue une base pour les futures améliorations et l'intégration CI/CT/CD du projet.
+---
+
+## Ameliorations MLOps - Phase 2
+
+### Configuration MLflow
+
+Le serveur MLflow est configurable via la variable
+d'environnement MLFLOW_TRACKING_URI.
+
+Configuration locale :
+
+    http://127.0.0.1:5000
+
+Configuration Docker :
+
+    http://mlflow:5000
+
+### Compatibilite CI/CT
+
+Validation legere du dataset sans dependances ML :
+
+    python mlops/evaluate.py --ci
+
+Cette commande valide les 50 questions du dataset
+et genere reports/ct/mlops_validation.json.
+
+Elle ne necessite ni Ollama, ni ChromaDB, ni MLflow.
+
+Ce mode valide le dataset, pas la qualite du RAG.
+
+### Tests automatiques
+
+    python -m pytest mlops/tests -v
+
+Resultats locaux :
+
+- 13 tests des metriques
+- 11 tests de validation CI
+- 6 tests de tracabilite
+- Total : 30 tests reussis sur 30
+- Temps observe : 0.93 seconde
+
+### Tracabilite des evaluations
+
+Chaque evaluation genere un rapport :
+
+    mlops/reports/metadata_<run_id>.json
+
+Ce rapport contient :
+
+- Identifiant du run MLflow
+- Date et heure UTC
+- Commit Git et etat des fichiers suivis
+- Version Python et systeme
+- Empreinte SHA-256 du dataset
+- Configuration LLM et Embedding
+- Parametres RAG
+- Nombre de passages indexes
+- Metriques d'evaluation
+
+Le rapport est egalement enregistre dans MLflow Artifacts.
+
+### Validation technique
+
+    python mlops/evaluate.py --top-k 4 --limit 5
+
+Resultats du test sur 5 questions :
+
+- Keyword Accuracy : 80 %
+- Source Accuracy : 80 %
+- Semantic Similarity : 0.4598
+- Error Rate : 0 %
+- Latence moyenne : 2.79 secondes
+- P95 Latency : 6.58 secondes
+- Passages indexes : 137
+
+Ce test technique ne remplace pas l'evaluation complete
+sur les 50 questions.
+
+### Integration avec le pipeline CT
+
+Commandes recommandees pour GitHub Actions :
+
+    python -m pytest mlops/tests --no-cov -q
+    python mlops/evaluate.py --ci
+
+L'integration effective dans GitHub Actions et le test
+de connectivite Docker restent a confirmer avec l'equipe.

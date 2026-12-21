@@ -1,3 +1,4 @@
+import os
 
 import argparse
 import json
@@ -7,20 +8,24 @@ import time
 import unicodedata
 from pathlib import Path
 
-import mlflow
-import numpy as np
-import pandas as pd
+# Lightweight CI mode before importing ML dependencies.
+if __name__ == "__main__" and "--ci" in sys.argv:
+    from validate_ci import main as validate_ci_main
+
+    validate_ci_main()
+    sys.exit(0)
+
+
+import math
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from backend.services.rag.rag_service import RAGService
-from backend.services.rag.embeddings import EmbeddingService
 
 DATASET = ROOT / "mlops/datasets/evaluation_dataset.json"
 REPORTS = ROOT / "mlops/reports"
 
-TRACKING_URI = "http://127.0.0.1:5000"
+TRACKING_URI = os.getenv("MLFLOW_TRACKING_URI", "http://127.0.0.1:5000")
 EXPERIMENT = "Smart-University-Assistant-RAG"
 
 
@@ -47,17 +52,19 @@ def keyword_score(answer, keywords):
 def semantic_score(answer, expected, embedding):
     vectors = embedding.encode_texts([answer, expected])
 
-    a = np.asarray(vectors[0], dtype=float)
-    b = np.asarray(vectors[1], dtype=float)
+    a = [float(x) for x in vectors[0]]
+    b = [float(x) for x in vectors[1]]
 
-    denominator = np.linalg.norm(a) * np.linalg.norm(b)
+    denominator = math.sqrt(sum(x*x for x in a))
+    denominator *= math.sqrt(sum(x*x for x in b))
 
     if denominator == 0:
         return 0.0
 
-    score = np.dot(a, b) / denominator
+    score = sum(x*y for x, y in zip(a, b)) / denominator
 
-    return float(np.clip(score, -1, 1))
+    return max(-1.0, min(1.0, score))
+
 
 def detect_refusal(answer):
     answer = normalize(answer)
@@ -86,10 +93,16 @@ def detect_refusal(answer):
 
 
 def mean(values):
-    return float(np.mean(values)) if values else 0.0
+    return float(sum(values) / len(values)) if values else 0.0
 
 
 def evaluate(top_k=4, limit=None):
+    import mlflow
+    import numpy as np
+    import pandas as pd
+    from backend.services.rag.rag_service import RAGService
+    from backend.services.rag.embeddings import EmbeddingService
+
     REPORTS.mkdir(parents=True, exist_ok=True)
 
     with DATASET.open(encoding="utf-8") as file:
@@ -114,14 +127,29 @@ def evaluate(top_k=4, limit=None):
 
     with mlflow.start_run(run_name=f"RAG-top-k-{top_k}") as run:
 
-        mlflow.log_params({
-            "llm_model": "qwen2.5:3b",
-            "embedding_model": "paraphrase-multilingual-MiniLM-L12-v2",
+        from backend.services.rag import rag_service
+        from backend.services.rag.embeddings import MODEL_NAME
+
+        params = {
+            "llm_model": rag_service.OLLAMA_MODEL,
+            "embedding_model": MODEL_NAME,
             "vector_database": "ChromaDB",
             "requested_top_k": top_k,
+            "effective_top_k": max(1, min(top_k, rag_service.MAX_TOP_K)),
+            "max_top_k": rag_service.MAX_TOP_K,
+            "max_cosine_distance": rag_service.MAX_COSINE_DISTANCE,
+            "chunk_size": rag_service.CHUNK_SIZE,
+            "chunk_overlap": rag_service.CHUNK_OVERLAP,
+            "request_timeout": rag_service.REQUEST_TIMEOUT,
+            "temperature": 0.1,
+            "num_predict": 256,
+            "num_ctx": 4096,
+            "normalize_embeddings": True,
             "dataset_size": len(dataset),
             "indexed_chunks": rag.vector_store.count()
-        })
+        }
+
+        mlflow.log_params(params)
 
         mlflow.log_artifact(str(DATASET), "datasets")
 
@@ -277,7 +305,23 @@ def evaluate(top_k=4, limit=None):
             encoding="utf-8"
         )
 
-        for path in [csv_path, json_path, metrics_path]:
+        from mlops.traceability import build_metadata
+
+        metadata = build_metadata(
+            run_id=run_id,
+            dataset_path=DATASET,
+            params=params,
+            metrics=metrics,
+        )
+
+        metadata_path = REPORTS / f"metadata_{run_id}.json"
+
+        metadata_path.write_text(
+            json.dumps(metadata, ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
+
+        for path in [csv_path, json_path, metrics_path, metadata_path]:
             mlflow.log_artifact(str(path), "evaluation")
 
         print("\n========== RESULTATS ==========")

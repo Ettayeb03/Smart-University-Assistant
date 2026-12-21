@@ -1,4 +1,5 @@
-﻿
+import os
+
 import argparse
 import sys
 import json
@@ -14,7 +15,7 @@ sys.path.insert(0, str(ROOT))
 from mlflow.models import ModelSignature
 from mlflow.types import Schema, ColSpec
 
-TRACKING_URI = "http://127.0.0.1:5000"
+TRACKING_URI = os.getenv("MLFLOW_TRACKING_URI", "http://127.0.0.1:5000")
 EXPERIMENT = "Smart-University-Assistant-RAG"
 MODEL_NAME = "Smart-University-Assistant-RAG"
 
@@ -163,4 +164,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
