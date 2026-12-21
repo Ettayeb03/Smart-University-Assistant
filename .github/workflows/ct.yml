@@ -66,12 +66,24 @@ jobs:
         run: python -m pytest tests/unit/test_evaluate_retrieval.py tests/unit/test_scrape_emsi.py tests/unit/test_index_emsi_rag.py tests/unit/test_corpus_changed.py --no-cov -q
       - name: Évaluer le corpus versionné (hit-rate, MRR)
         run: python scripts/evaluate_retrieval.py --k 5 --min-hit-rate "$MIN_HIT_RATE" --report-dir reports/ct
+      - name: Tests MLOps (si présents)
+        run: |
+          if [ -d mlops/tests ]; then
+            python -m pytest mlops/tests --no-cov -q
+          else
+            echo "mlops/tests absent : tests MLOps ignorés."
+          fi
       - name: Évaluation MLflow de l'équipe MLOps (si présente)
+        env:
+          MLFLOW_TRACKING_URI: ${{ vars.MLFLOW_TRACKING_URI || '' }}
+          MLFLOW_EXPERIMENT_NAME: ${{ vars.MLFLOW_EXPERIMENT_NAME || 'smart-university-rag' }}
+          MLFLOW_OUTPUT_DIR: reports/mlflow
         run: |
           if [ -f mlops/evaluate.py ]; then
-            python mlops/evaluate.py
+            mkdir -p "$MLFLOW_OUTPUT_DIR"
+            python mlops/evaluate.py --ci
           else
-            echo "mlops/evaluate.py absent (branche feature/mlflow-mlops pas encore fusionnée) : étape ignorée."
+            echo "mlops/evaluate.py absent (PR #1 pas encore fusionnée) : étape ignorée."
           fi
       - name: Archiver les rapports d'évaluation
         if: always()
@@ -112,6 +124,14 @@ jobs:
       - name: Garde-fou qualité sur le nouveau corpus
         if: steps.diff.outputs.changed == 'true'
         run: python scripts/evaluate_retrieval.py --k 5 --min-hit-rate "$MIN_HIT_RATE" --report-dir reports/ct-refresh
+      - name: Réindexer ChromaDB si le corpus a changé
+        if: steps.diff.outputs.changed == 'true'
+        run: |
+          if [ -f scripts/index_emsi_rag.py ]; then
+            python scripts/index_emsi_rag.py
+          else
+            echo "scripts/index_emsi_rag.py absent : réindexation ignorée."
+          fi
       - name: Commiter le corpus validé
         if: steps.diff.outputs.changed == 'true'
         run: |
