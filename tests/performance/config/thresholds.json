@@ -1,0 +1,6 @@
+{
+  "max_error_pct": 1,
+  "simple_p95_ms": 500,
+  "ai_p95_ms": 15000,
+  "note": "Initial thresholds; do not calibrate chatbot thresholds from three smoke requests."
+}
