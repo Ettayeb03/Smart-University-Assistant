@@ -1,0 +1,6 @@
+mlflow==3.18.2
+pandas
+numpy
+requests
+sentence-transformers
+chromadb

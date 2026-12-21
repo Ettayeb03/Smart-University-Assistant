@@ -1,0 +1,11 @@
+/artifacts/
+/mlflow.db*
+__pycache__/
+*.pyc
+
+reports/results_*.csv
+reports/results_*.json
+
+# Generated traceability reports
+reports/metadata_*.json
+reports/metrics_*.json
