@@ -124,6 +124,14 @@ jobs:
       - name: Garde-fou qualité sur le nouveau corpus
         if: steps.diff.outputs.changed == 'true'
         run: python scripts/evaluate_retrieval.py --k 5 --min-hit-rate "$MIN_HIT_RATE" --report-dir reports/ct-refresh
+      - name: Réindexer ChromaDB si le corpus a changé
+        if: steps.diff.outputs.changed == 'true'
+        run: |
+          if [ -f scripts/index_emsi_rag.py ]; then
+            python scripts/index_emsi_rag.py
+          else
+            echo "scripts/index_emsi_rag.py absent : réindexation ignorée."
+          fi
       - name: Commiter le corpus validé
         if: steps.diff.outputs.changed == 'true'
         run: |
