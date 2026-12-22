@@ -76,7 +76,7 @@ def main() -> None:
     total = rag.vector_store.count()
 
     print("\n========== RÉSULTAT ==========")
-    print(f"Collection : emsi_documents")
+    print("Collection : emsi_documents")
     print(f"Nombre total de chunks : {total}")
 
     if total <= 0:

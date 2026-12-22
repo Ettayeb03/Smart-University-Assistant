@@ -58,6 +58,7 @@ jobs:
           file: Dockerfile
           push: true
           tags: ${{ steps.names.outputs.backend }}
+          labels: org.opencontainers.image.revision=${{ github.sha }}
       - uses: docker/build-push-action@v6
         with:
           context: .
@@ -102,6 +103,7 @@ jobs:
           export COMPOSE_PROJECT_NAME=emsi-staging
           compose=(docker compose -f docker-compose.yml -f deployment/compose.isolated.yml -f deployment/compose.release.yml)
           "${compose[@]}" exec -T ollama ollama pull qwen2.5:3b
+          "${compose[@]}" exec -T backend mkdir -p /app/data
           "${compose[@]}" cp data/emsi backend:/app/data/emsi
           "${compose[@]}" exec -T backend python scripts/index_emsi_rag.py
           python deployment/test_chatbot.py
