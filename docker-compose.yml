@@ -1,4 +1,4 @@
-﻿services:
+services:
 
   db:
     image: postgres:16
@@ -38,21 +38,7 @@
       retries: 20
       start_period: 30s
 
-  ollama-init:
-    image: ollama/ollama:latest
-    container_name: emsi-ollama-init
-    restart: "no"
-    environment:
-      OLLAMA_HOST: http://ollama:11434
-    volumes:
-      - ollama_data:/root/.ollama
-    networks:
-      - emsi_network
-    depends_on:
-      ollama:
-        condition: service_healthy
-    entrypoint: ["ollama"]
-    command: ["pull", "qwen2.5:3b"]
+
 
   backend:
     build:
@@ -72,13 +58,14 @@
     volumes:
       - ./storage/documents:/app/storage/documents
       - chroma_data:/app/storage/rag/chroma
+      - ./scripts:/app/scripts:ro
     networks:
       - emsi_network
     depends_on:
       db:
         condition: service_healthy
-      ollama-init:
-        condition: service_completed_successfully
+      ollama:
+        condition: service_healthy
     healthcheck:
       test:
         - CMD
