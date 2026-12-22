@@ -97,15 +97,33 @@ jobs:
           mkdir -p performance-results
           /tmp/apache-jmeter-5.6.3/bin/jmeter -n -t tests/performance/test_plans/01_smoke_test.jmx -q tests/performance/config/jmeter.properties -Jhost=127.0.0.1 -Jport=18080 -l performance-results/results.jtl -e -o performance-results/html
           python deployment/check_jmeter.py performance-results/results.jtl
-      - name: Rollback drill
+      - name: Chatbot end-to-end
         run: |
-          state="$HOME/.emsi-deploy/staging"
-          cp "$state/current.env" "$state/previous.env"
-          docker tag "$BACKEND_IMAGE" emsi-rollback-drill:stable
-          docker compose -p emsi-staging -f docker-compose.yml -f deployment/compose.isolated.yml -f deployment/compose.release.yml stop backend
-          if curl -fsS --max-time 5 "$HEALTH_URL"; then exit 1; fi
+          export COMPOSE_PROJECT_NAME=emsi-staging
+          compose=(docker compose -f docker-compose.yml -f deployment/compose.isolated.yml -f deployment/compose.release.yml)
+          "${compose[@]}" exec -T ollama ollama pull qwen2.5:3b
+          "${compose[@]}" cp data/emsi backend:/app/data/emsi
+          "${compose[@]}" exec -T backend python scripts/index_emsi_rag.py
+          python deployment/test_chatbot.py
+      - name: Rollback between distinct published releases
+        run: |
+          export COMPOSE_PROJECT_NAME=emsi-staging
+          compose=(docker compose -f docker-compose.yml -f deployment/compose.isolated.yml -f deployment/compose.release.yml)
+          candidate_backend="$BACKEND_IMAGE"
+          candidate_frontend="$FRONTEND_IMAGE"
+          candidate_id=$(docker inspect --format '{{.Image}}' "$("${compose[@]}" ps -q backend)")
+          export BACKEND_IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}/backend:bd80d5e4d2aed4475e6f89e07e9be1f7f4baa585"
+          export FRONTEND_IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}/frontend:bd80d5e4d2aed4475e6f89e07e9be1f7f4baa585"
+          bash deployment/deploy.sh
+          stable_id=$(docker inspect --format '{{.Image}}' "$("${compose[@]}" ps -q backend)")
+          test "$stable_id" != "$candidate_id"
+          export BACKEND_IMAGE="$candidate_backend" FRONTEND_IMAGE="$candidate_frontend"
+          bash deployment/deploy.sh
+          test "$(docker inspect --format '{{.Image}}' "$("${compose[@]}" ps -q backend)")" = "$candidate_id"
           bash deployment/rollback.sh
-          curl -fsS "$HEALTH_URL"
+          test "$(docker inspect --format '{{.Image}}' "$("${compose[@]}" ps -q backend)")" = "$stable_id"
+          printf 'stable=%s\ncandidate=%s\nrestored=%s\n' "$stable_id" "$candidate_id" "$stable_id" > performance-results/rollback.txt
+          bash deployment/deploy.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
