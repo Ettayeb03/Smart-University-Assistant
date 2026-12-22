@@ -12,3 +12,6 @@ app = FastAPI(
 )
 
 app.include_router(router)
+
+from backend.monitoring import install_monitoring
+install_monitoring(app)

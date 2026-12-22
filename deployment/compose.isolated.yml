@@ -1,0 +1,23 @@
+services:
+  db:
+    container_name: !reset null
+    ports: !reset []
+  ollama:
+    container_name: !reset null
+    ports: !reset []
+  ollama-init:
+    container_name: !reset null
+  backend:
+    container_name: !reset null
+    ports: !override ['127.0.0.1:${BACKEND_PORT:-18080}:8000']
+    volumes:
+      - deployment_documents:/app/storage/documents
+  frontend:
+    container_name: !reset null
+    ports: !override ['127.0.0.1:${FRONTEND_PORT:-18580}:8501']
+  mlflow:
+    container_name: !reset null
+    ports: !override ['127.0.0.1:${MLFLOW_PORT:-15000}:5000']
+
+volumes:
+  deployment_documents:

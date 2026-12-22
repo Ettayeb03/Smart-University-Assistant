@@ -1,0 +1,6 @@
+# CD - Ilyass
+Prerequis: Docker Compose >= 2.24.4, Bash, curl, runner Linux self-hosted par environnement, fichiers Docker de Hiba (services backend/frontend, port API 8000), workflow CI Asmae, JMeter Tayeb.
+Les runners doivent utiliser un checkout persistant ou conserver deployment/.state hors du checkout. Configurer les environnements GitHub staging et production, leurs variables HEALTH_URL, et approbation production. Configurer les secrets applicatifs sur chaque serveur, hors Git. Authentifier Docker au GHCR sur chaque serveur si images privees.
+Le workflow manuel exige un commit main dont CI est validee. Adapter les chemins Dockerfile et nom CI au contrat final.
+Pour monitoring: depuis la racine, docker compose -f docker-compose.yml -f deployment/compose.monitoring.yml up -d prometheus grafana. Les chemins relatifs Compose sont resolus depuis le premier fichier: ajuster les montages si necessaire. Grafana localhost:3000, Prometheus localhost:9090. Les ports sont locaux uniquement. Logs: docker compose logs --tail=100 backend frontend.
+Rollback: DEPLOY_ENV=production HEALTH_URL=http://localhost:8000/health bash deployment/rollback.sh. Ne restaure pas les donnees; sauvegarder PostgreSQL et Chroma avant migration.
