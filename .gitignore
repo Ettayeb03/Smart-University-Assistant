@@ -50,3 +50,6 @@ lo_profile/
 .coverage
 htmlcov/
 *.gguf
+
+# RAGAS virtual environment
+.venv-ragas/

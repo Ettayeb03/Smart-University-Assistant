@@ -73,18 +73,8 @@ jobs:
           else
             echo "mlops/tests absent : tests MLOps ignorés."
           fi
-      - name: Évaluation MLflow de l'équipe MLOps (si présente)
-        env:
-          MLFLOW_TRACKING_URI: ${{ vars.MLFLOW_TRACKING_URI || '' }}
-          MLFLOW_EXPERIMENT_NAME: ${{ vars.MLFLOW_EXPERIMENT_NAME || 'smart-university-rag' }}
-          MLFLOW_OUTPUT_DIR: reports/mlflow
-        run: |
-          if [ -f mlops/evaluate.py ]; then
-            mkdir -p "$MLFLOW_OUTPUT_DIR"
-            python mlops/evaluate.py --ci
-          else
-            echo "mlops/evaluate.py absent (PR #1 pas encore fusionnée) : étape ignorée."
-          fi
+      - name: Validation du dataset RAGAS
+        run: python mlops/validate_ci.py
       - name: Archiver les rapports d'évaluation
         if: always()
         uses: actions/upload-artifact@v4

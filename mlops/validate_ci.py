@@ -1,4 +1,4 @@
-﻿import json
+import json
 from pathlib import Path
 from datetime import datetime, timezone
 
@@ -72,7 +72,16 @@ def main():
         "mode": "ci_validation",
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "dataset": "mlops/datasets/evaluation_dataset.json",
+        "evaluation_framework": "ragas",
         "rag_evaluation_executed": False,
+        "ragas_evaluation_executed": False,
+        "top_k": 4,
+        "evaluation_metrics": [
+            "faithfulness",
+            "answer_relevancy",
+            "context_precision",
+            "context_recall",
+        ],
         **metrics,
     }
 
