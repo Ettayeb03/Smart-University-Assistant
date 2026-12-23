@@ -1,0 +1,9 @@
+run,mode,scenario,users,duration_seconds,requests,errors,error_pct,ai_requests,simple_max_p95_ms,ai_p95_ms,throughput_rps,threshold_status,jtl_sha256,gpu_full_vram_samples,analyzer_violations
+functional_013527,CPU,functional,1,60,12,0,0.0,2,111.0,42610.0,0.277,FAIL,3a14793cde43a4253ea906a1aa17776098cfb47c3332b83a371ba7f76fdffc48,,['functional_013527: HTTP POST /chat/ask P95=42610.0 ms >= 15000']
+load2_013627,CPU,load2,2,120,61,0,0.0,10,142.0,64145.35,0.407,FAIL,de59eb5e04d36e0f2fa2f78c008c752f9f29a4b530c8cbe99e3541d3b1a2a97a,,['load2_013627: HTTP POST /chat/ask P95=64145.3 ms >= 15000']
+load5_013918,CPU,load5,5,120,80,0,0.0,15,131.5,151036.8,0.3,FAIL,289e941e4960c197917eee858fe58a94bfa8b18b0d6bde877fbaab853cb7cf96,,['load5_013918: HTTP POST /chat/ask P95=151036.8 ms >= 15000']
+functional_015058,GPU,functional,1,60,12,0,0.0,2,100.0,1617.0,5.072,PASS,705582761fea61821fa8bb573410a4c294da60c61a1d9c9d7087573f763770d0,,[]
+load2_015138,GPU,load2,2,120,307,0,0.0,51,113.9,5808.0,2.499,PASS,cf6efb6da53a44fa167a1a810712278e9b5f7916c1dd7146b124e62ebd059357,,[]
+load5_015349,GPU,load5,5,120,410,0,0.0,70,95.55,12088.4,3.164,PASS,8553316bd1e5cb1238be7f51ab2ebc3474ced9b8d0863d3597f54b83e890e83f,,[]
+load10_015611,GPU,load10,10,120,442,0,0.0,77,104.0,20962.4,3.295,FAIL,8acefde7331276ea027617f547d9cedf74cb6ba262e80c45a39c7043631cc9a0,,['load10_015611: HTTP POST /chat/ask P95=20962.4 ms >= 15000']
+cold_warm_113459,GPU,cold_warm,1,60,13,0,0.0,4,212.0,8097.0,1.094,PASS,601602f009d9f6c487a97ab14c4b696de71b8d040aa0ea7e13d9f750c0e6d145,1,[]
