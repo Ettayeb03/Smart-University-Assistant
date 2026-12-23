@@ -52,6 +52,7 @@ Le maximum IA atteint 174,050 s à cinq utilisateurs, proche du timeout de 180 s
 | load10 | 442 | 0 % | 104 | 20962.4 | Non conforme |
 | cold_warm | 13 | 0 % | 212 | 8097 | Conforme |
 | stress | 742 | 0 % | 304.3 | 30839.7 | Non conforme |
+| spike | 124 | 0 % | 159.95 | 110851.9 | Non conforme |
 
 Le P95 simple est le maximum des P95 par endpoint non-IA. Le P95 IA est le maximum des P95 par libellé de chatbot valide; les réponses attendues invalides/hors sujet ne sont pas prises pour de la génération. Cold/Warm : modèle Ollama explicitement déchargé avant l'exécution; cold 8 097 ms (1 appel), warm 1 025,1 ms (3 appels), backend et index non redémarrés. Ces faibles effectifs restent indicatifs. Le premier chargement GPU observé sur un prompt direct dans une session précédente a pris 89,15 s et n'est pas un résultat JMeter.
 
@@ -72,3 +73,7 @@ Sur la même version applicative, P95 IA CPU → GPU : charge 2, 64,145 → 5,80
 ## Reprise et contrôle des preuves — 23 décembre 2026
 
 Le dossier local a été réinspecté après reconnexion Windows. `stress_113522` possède les quatre preuves (JTL, statistiques JSON, HTML JMeter, suivi des ressources). Les trois rapports ont été régénérés avec `build_docker_evidence.py` uniquement à partir des exécutions complètes; les détails Stress par endpoint sont inclus. Le moteur Docker Linux est indisponible (pipe introuvable), et les ports backend 8000 et Ollama IPv6 11434 refusent la connexion. Une tentative de démarrage de Docker Desktop n'a pas rétabli le moteur au moment du contrôle. Aucun test complet n'a été rejoué; aucun résultat de Spike/Endurance n'est imputé. Les seuils, JMX, backend, workflows et volumes restent inchangés.
+
+## Nouvelle exécution Spike et lancement Endurance — 23 décembre 2026
+
+Après rétablissement Docker par l'utilisateur, `spike_122033` a été exécuté intégralement (5 + 5 utilisateurs, 180 s programmées, fin normale avec drainage des appels), avec JTL, JSON, HTML et suivi GPU. 124 requêtes HTTP, 0 erreur, 24 appels IA, P95 simple maximal 159,95 ms, **P95 IA 110 851,9 ms (non conforme)** ; 43 observations du modèle entièrement en VRAM. L'ancien Spike interrompu `spike_114101` reste exclu. Endurance `endurance_122411` (10 utilisateurs, 1 800 s) a démarré et n'est pas encore terminé au moment de cette publication. Les anciennes observations d'arrêt Docker sont historiques. Seuils inchangés; Load10, Stress et Spike ne respectent pas le SLA IA. La PR #12 a été fermée à la demande du responsable, sans fusion; la branche conserve les preuves. La campagne ne peut pas être considérée intégralement validée.
