@@ -45,3 +45,17 @@ Une mesure de smoke ne permet pas de conclure sur les performances du RAG. Compa
 - Source: `results/20261220_234229_751_stress/results.jtl`.
 - Source: `results/20261220_234759_230_spike/results.jtl`.
 - Source: `results/20261220_235116_967_endurance/results.jtl`.
+
+## Docker final — 23 décembre 2026 (validation intermédiaire)
+
+Les résultats ci-dessus sont historiques et ne constituent pas la validation Docker finale. Nouvelle campagne sur main `c88fdf03825064f9b6ece77bce53bff07cb24068`, GPU NVIDIA RTX 3000, Ollama qwen2.5:3b.
+
+| Scénario | Requêtes HTTP | Erreurs | P95 simple max (ms) | P95 IA max (ms) | Verdict |
+|---|---:|---:|---:|---:|---|
+| functional | 12 | 0 % | 100 | 1617 | Conforme |
+| load2 | 307 | 0 % | 113.9 | 5808 | Conforme |
+| load5 | 410 | 0 % | 95.55 | 12088.4 | Conforme |
+| load10 | 442 | 0 % | 104 | 20962.4 | Non conforme |
+| cold_warm | 13 | 0 % | 212 | 8097 | Conforme |
+
+Source : [rapport Docker](DOCKER_PERFORMANCE_VALIDATION.md), [agrégats JSON et SHA-256](docker_metrics.json), [CSV](docker_metrics.csv), [HTML comparatif](docker_metrics.html). Les profils Stress, Spike et Endurance ne sont pas encore validés. Load 10 dépasse le seuil IA de 15 s. La PR ne doit pas être déclarée conforme intégralement.
