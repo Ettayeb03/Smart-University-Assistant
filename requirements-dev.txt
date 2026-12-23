@@ -1,5 +1,5 @@
 # Outils de qualité (CI/CT). Installer EN PLUS de requirements.txt pour le développement local.
 pytest>=8.0
 pytest-cov>=5.0
-ruff>=0.8,<1.0
+ruff>=0.17.8,<1.0
 bandit>=1.7
