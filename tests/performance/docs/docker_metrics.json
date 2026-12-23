@@ -198,6 +198,26 @@
       "analyzer_violations": [
         "spike_122033: HTTP POST /chat/ask P95=110851.9 ms >= 15000"
       ]
+    },
+    {
+      "run": "endurance_122411",
+      "mode": "GPU",
+      "scenario": "endurance",
+      "users": 10,
+      "duration_seconds": 1800,
+      "requests": 5037,
+      "errors": 0,
+      "error_pct": 0.0,
+      "ai_requests": 842,
+      "simple_max_p95_ms": 120.9,
+      "ai_p95_ms": 76838.55,
+      "throughput_rps": 2.776,
+      "threshold_status": "FAIL",
+      "jtl_sha256": "b47725ca3043d191e8b87ec495aa95eb3c44c399e1bf8dd64b514274e29e2e7c",
+      "gpu_full_vram_samples": 363,
+      "analyzer_violations": [
+        "endurance_122411: HTTP POST /chat/ask P95=76838.5 ms >= 15000"
+      ]
     }
   ],
   "endpoints": [
@@ -697,9 +717,49 @@
       "requests": 14,
       "errors": 0,
       "p95_ms": 45.1
+    },
+    {
+      "run": "endurance_122411",
+      "label": "HTTP POST /auth/login",
+      "requests": 843,
+      "errors": 0,
+      "p95_ms": 120.9
+    },
+    {
+      "run": "endurance_122411",
+      "label": "HTTP GET /auth/me",
+      "requests": 843,
+      "errors": 0,
+      "p95_ms": 7.0
+    },
+    {
+      "run": "endurance_122411",
+      "label": "HTTP POST /chat/conversations",
+      "requests": 843,
+      "errors": 0,
+      "p95_ms": 46.9
+    },
+    {
+      "run": "endurance_122411",
+      "label": "HTTP POST /chat/ask",
+      "requests": 842,
+      "errors": 0,
+      "p95_ms": 76838.55
+    },
+    {
+      "run": "endurance_122411",
+      "label": "HTTP GET /chat/conversations/{id}/messages",
+      "requests": 833,
+      "errors": 0,
+      "p95_ms": 12.0
+    },
+    {
+      "run": "endurance_122411",
+      "label": "HTTP DELETE /chat/conversations/{id}",
+      "requests": 833,
+      "errors": 0,
+      "p95_ms": 15.0
     }
   ],
-  "missing_gpu": [
-    "endurance"
-  ]
+  "missing_gpu": []
 }
