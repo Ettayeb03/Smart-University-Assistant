@@ -46,9 +46,9 @@ Une mesure de smoke ne permet pas de conclure sur les performances du RAG. Compa
 - Source: `results/20261220_234759_230_spike/results.jtl`.
 - Source: `results/20261220_235116_967_endurance/results.jtl`.
 
-## Docker final — 23 décembre 2026 (validation intermédiaire)
+## Docker final — 23 décembre 2026 (rapport définitif)
 
-Les résultats ci-dessus sont historiques et ne constituent pas la validation Docker finale. Nouvelle campagne sur main `c88fdf03825064f9b6ece77bce53bff07cb24068`, GPU NVIDIA RTX 3000, Ollama qwen2.5:3b.
+Les mesures précédentes sont historiques. Campagne finale Docker GPU sur `c88fdf03825064f9b6ece77bce53bff07cb24068`, NVIDIA RTX 3000, Ollama qwen2.5:3b. Les seuils restent 1 % d'erreurs, 500 ms P95 simple et 15 000 ms P95 IA.
 
 | Scénario | Requêtes HTTP | Erreurs | P95 simple max (ms) | P95 IA max (ms) | Verdict |
 |---|---:|---:|---:|---:|---|
@@ -59,9 +59,8 @@ Les résultats ci-dessus sont historiques et ne constituent pas la validation Do
 | cold_warm | 13 | 0 % | 212 | 8097 | Conforme |
 | stress | 742 | 0 % | 304.3 | 30839.7 | Non conforme |
 | spike | 124 | 0 % | 159.95 | 110851.9 | Non conforme |
+| endurance | 5037 | 0 % | 120.9 | 76838.55 | Non conforme |
 
-Source : [rapport Docker](DOCKER_PERFORMANCE_VALIDATION.md), [agrégats JSON et SHA-256](docker_metrics.json), [CSV](docker_metrics.csv), [HTML comparatif](docker_metrics.html). Stress est terminé mais non conforme (P95 IA 30,84 s). Spike `spike_114101` a été interrompu (dernière observation 115,45 s, absence des statistiques JSON et du rapport HTML); Endurance Docker n'a pas démarré (aucun dossier d'exécution ni processus JMeter actif). Le moteur Docker et les endpoints sont indisponibles lors de la reprise. Les résultats historiques du tableau précédent ne peuvent pas remplacer ces mesures Docker manquantes. Load 10 dépasse aussi le seuil IA de 15 s. La PR ne doit pas être déclarée conforme intégralement.
+**Total GPU : 7087 requêtes, 0 erreur JMeter, 8/8 scénarios terminés, 4/8 conformes.** Endurance `endurance_122411` : 10 utilisateurs pendant 30 minutes programmées, fin normale en 30 min 16 s, 5037 requêtes, 842 appels IA, P95 IA 76838.55 ms, 363 observations VRAM complète. Les dépassements IA de Load10, Stress, Spike et Endurance restent documentés. L'ancienne exécution Spike interrompue est exclue. L'exécution de la campagne est terminée, mais la conformité aux SLA n'est pas acquise. La PR #12 reste fermée sans fusion.
 
-## Nouvelle exécution Spike et lancement Endurance — 23 décembre 2026
-
-Après rétablissement Docker par l'utilisateur, `spike_122033` a été exécuté intégralement (5 + 5 utilisateurs, 180 s programmées, fin normale avec drainage des appels), avec JTL, JSON, HTML et suivi GPU. 124 requêtes HTTP, 0 erreur, 24 appels IA, P95 simple maximal 159,95 ms, **P95 IA 110 851,9 ms (non conforme)** ; 43 observations du modèle entièrement en VRAM. L'ancien Spike interrompu `spike_114101` reste exclu. Endurance `endurance_122411` (10 utilisateurs, 1 800 s) a démarré et n'est pas encore terminé au moment de cette publication. Les anciennes observations d'arrêt Docker sont historiques. Seuils inchangés; Load10, Stress et Spike ne respectent pas le SLA IA. La PR #12 a été fermée à la demande du responsable, sans fusion; la branche conserve les preuves. La campagne ne peut pas être considérée intégralement validée.
+Source : [rapport Docker définitif](DOCKER_PERFORMANCE_VALIDATION.md), [JSON et empreintes](docker_metrics.json), [CSV](docker_metrics.csv), [HTML](docker_metrics.html).
