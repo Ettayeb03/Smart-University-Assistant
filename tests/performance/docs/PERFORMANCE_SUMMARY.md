@@ -57,5 +57,6 @@ Les résultats ci-dessus sont historiques et ne constituent pas la validation Do
 | load5 | 410 | 0 % | 95.55 | 12088.4 | Conforme |
 | load10 | 442 | 0 % | 104 | 20962.4 | Non conforme |
 | cold_warm | 13 | 0 % | 212 | 8097 | Conforme |
+| stress | 742 | 0 % | 304.3 | 30839.7 | Non conforme |
 
-Source : [rapport Docker](DOCKER_PERFORMANCE_VALIDATION.md), [agrégats JSON et SHA-256](docker_metrics.json), [CSV](docker_metrics.csv), [HTML comparatif](docker_metrics.html). Les profils Stress, Spike et Endurance ne sont pas encore validés. Load 10 dépasse le seuil IA de 15 s. La PR ne doit pas être déclarée conforme intégralement.
+Source : [rapport Docker](DOCKER_PERFORMANCE_VALIDATION.md), [agrégats JSON et SHA-256](docker_metrics.json), [CSV](docker_metrics.csv), [HTML comparatif](docker_metrics.html). Stress est terminé mais non conforme (P95 IA 30,84 s). Spike et Endurance restent à confirmer. Load 10 dépasse aussi le seuil IA de 15 s. La PR ne doit pas être déclarée conforme intégralement.
