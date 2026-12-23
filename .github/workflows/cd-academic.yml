@@ -1,0 +1,162 @@
+name: CD academic validation
+on:
+  push:
+    branches: [feature/cd-monitoring]
+    paths: ['.github/workflows/cd-academic.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  packages: write
+  actions: read
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Wait for CI on this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in {1..90}; do
+            if gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&status=success" --jq '.total_count' | grep -Eq '^[1-9][0-9]*$'; then exit 0; fi
+            sleep 20
+          done
+          exit 1
+      - run: pip install -r requirements-ci.txt
+      - run: python -m pytest tests/unit/test_evaluate_retrieval.py tests/unit/test_scrape_emsi.py tests/unit/test_index_emsi_rag.py tests/unit/test_corpus_changed.py --no-cov -q
+        env:
+          DB_PASSWORD: ci-only-password
+          JWT_SECRET_KEY: ci-only-secret-key-with-at-least-32-characters
+      - run: python scripts/evaluate_retrieval.py --k 5 --min-hit-rate 0.8 --report-dir reports/ct
+        env:
+          DB_PASSWORD: ci-only-password
+          JWT_SECRET_KEY: ci-only-secret-key-with-at-least-32-characters
+  build:
+    needs: quality
+    runs-on: ubuntu-latest
+    outputs:
+      backend: ${{ steps.names.outputs.backend }}
+      frontend: ${{ steps.names.outputs.frontend }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: names
+        run: |
+          echo "backend=ghcr.io/${GITHUB_REPOSITORY,,}/backend:$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+          echo "frontend=ghcr.io/${GITHUB_REPOSITORY,,}/frontend:$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile
+          push: true
+          tags: ${{ steps.names.outputs.backend }}
+          labels: org.opencontainers.image.revision=${{ github.sha }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: frontend/Dockerfile
+          push: true
+          tags: ${{ steps.names.outputs.frontend }}
+  staging:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      BACKEND_IMAGE: ${{ needs.build.outputs.backend }}
+      FRONTEND_IMAGE: ${{ needs.build.outputs.frontend }}
+      DEPLOY_ENV: staging
+      HEALTH_URL: http://127.0.0.1:18080/health
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Prepare temporary environment
+        run: |
+          cp .env.example .env
+          sed -i "s/^DB_PASSWORD=.*/DB_PASSWORD=$(openssl rand -hex 24)/;s/^JWT_SECRET_KEY=.*/JWT_SECRET_KEY=$(openssl rand -hex 32)/" .env
+          docker compose -p "emsi-$DEPLOY_ENV" -f docker-compose.yml -f deployment/compose.isolated.yml build mlflow
+      - run: bash deployment/deploy.sh
+      - name: Smoke test
+        run: |
+          curl -fsSL https://archive.apache.org/dist/jmeter/binaries/apache-jmeter-5.6.3.tgz -o /tmp/jmeter.tgz
+          tar -xzf /tmp/jmeter.tgz -C /tmp
+          mkdir -p performance-results
+          /tmp/apache-jmeter-5.6.3/bin/jmeter -n -t tests/performance/test_plans/01_smoke_test.jmx -q tests/performance/config/jmeter.properties -Jhost=127.0.0.1 -Jport=18080 -l performance-results/results.jtl -e -o performance-results/html
+          python deployment/check_jmeter.py performance-results/results.jtl
+      - name: Chatbot end-to-end
+        run: |
+          export COMPOSE_PROJECT_NAME=emsi-staging
+          compose=(docker compose -f docker-compose.yml -f deployment/compose.isolated.yml -f deployment/compose.release.yml)
+          "${compose[@]}" exec -T ollama ollama pull qwen2.5:3b
+          "${compose[@]}" exec -T backend mkdir -p /app/data
+          "${compose[@]}" cp data/emsi backend:/app/data/emsi
+          "${compose[@]}" exec -T backend python scripts/index_emsi_rag.py
+          python deployment/test_chatbot.py
+      - name: Rollback between distinct published releases
+        run: |
+          export COMPOSE_PROJECT_NAME=emsi-staging
+          compose=(docker compose -f docker-compose.yml -f deployment/compose.isolated.yml -f deployment/compose.release.yml)
+          candidate_backend="$BACKEND_IMAGE"
+          candidate_frontend="$FRONTEND_IMAGE"
+          candidate_id=$(docker inspect --format '{{.Image}}' "$("${compose[@]}" ps -q backend)")
+          export BACKEND_IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}/backend:bd80d5e4d2aed4475e6f89e07e9be1f7f4baa585"
+          export FRONTEND_IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}/frontend:bd80d5e4d2aed4475e6f89e07e9be1f7f4baa585"
+          bash deployment/deploy.sh
+          stable_id=$(docker inspect --format '{{.Image}}' "$("${compose[@]}" ps -q backend)")
+          test "$stable_id" != "$candidate_id"
+          export BACKEND_IMAGE="$candidate_backend" FRONTEND_IMAGE="$candidate_frontend"
+          bash deployment/deploy.sh
+          test "$(docker inspect --format '{{.Image}}' "$("${compose[@]}" ps -q backend)")" = "$candidate_id"
+          bash deployment/rollback.sh
+          test "$(docker inspect --format '{{.Image}}' "$("${compose[@]}" ps -q backend)")" = "$stable_id"
+          printf 'stable=%s\ncandidate=%s\nrestored=%s\n' "$stable_id" "$candidate_id" "$stable_id" > performance-results/rollback.txt
+          bash deployment/deploy.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: staging-jmeter
+          path: performance-results/
+  production-simulation:
+    needs: [build, staging]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      BACKEND_IMAGE: ${{ needs.build.outputs.backend }}
+      FRONTEND_IMAGE: ${{ needs.build.outputs.frontend }}
+      DEPLOY_ENV: production
+      HEALTH_URL: http://127.0.0.1:18080/health
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - run: |
+          cp .env.example .env
+          sed -i "s/^DB_PASSWORD=.*/DB_PASSWORD=$(openssl rand -hex 24)/;s/^JWT_SECRET_KEY=.*/JWT_SECRET_KEY=$(openssl rand -hex 32)/" .env
+          docker compose -p "emsi-$DEPLOY_ENV" -f docker-compose.yml -f deployment/compose.isolated.yml build mlflow
+      - run: bash deployment/deploy.sh
+      - run: |
+          curl -fsS "$HEALTH_URL"
+          curl -fsS http://127.0.0.1:18580/_stcore/health
+          curl -fsS http://127.0.0.1:18080/metrics > metrics.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: production-simulation-metrics
+          path: metrics.txt

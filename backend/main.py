@@ -3,6 +3,7 @@ from fastapi import FastAPI
 
 from backend.api.routes import router
 from backend.core.config import settings
+from backend.monitoring import install_monitoring
 
 app = FastAPI(
     title=settings.APP_NAME,
@@ -12,3 +13,6 @@ app = FastAPI(
 )
 
 app.include_router(router)
+
+
+install_monitoring(app)
