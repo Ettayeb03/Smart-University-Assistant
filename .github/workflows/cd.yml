@@ -18,7 +18,7 @@ jobs:
       backend: ${{ steps.images.outputs.backend }}
       frontend: ${{ steps.images.outputs.frontend }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Require successful CI for this commit
         env:
           GH_TOKEN: ${{ github.token }}
@@ -60,7 +60,7 @@ jobs:
       FRONTEND_IMAGE: ${{ needs.build.outputs.frontend }}
       HEALTH_URL: ${{ vars.HEALTH_URL }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: bash deployment/deploy.sh
       - name: JMeter validation
         run: |
@@ -83,5 +83,5 @@ jobs:
       FRONTEND_IMAGE: ${{ needs.build.outputs.frontend }}
       HEALTH_URL: ${{ vars.HEALTH_URL }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: bash deployment/deploy.sh
