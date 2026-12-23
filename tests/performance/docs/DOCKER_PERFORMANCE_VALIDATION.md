@@ -42,7 +42,7 @@ Le corpus doit être présent localement. L'index persiste dans le volume Chroma
 
 Le maximum IA atteint 174,050 s à cinq utilisateurs, proche du timeout de 180 s. Les charges plus lourdes CPU n'ont pas été exécutées.
 
-## Mesures GPU Docker — état intermédiaire du 23 décembre 2026
+## Mesures GPU Docker — rapport définitif du 23 décembre 2026
 
 | Scénario | Requêtes HTTP | Erreurs | P95 simple max (ms) | P95 IA max (ms) | Verdict |
 |---|---:|---:|---:|---:|---|
@@ -53,27 +53,27 @@ Le maximum IA atteint 174,050 s à cinq utilisateurs, proche du timeout de 180 s
 | cold_warm | 13 | 0 % | 212 | 8097 | Conforme |
 | stress | 742 | 0 % | 304.3 | 30839.7 | Non conforme |
 | spike | 124 | 0 % | 159.95 | 110851.9 | Non conforme |
+| endurance | 5037 | 0 % | 120.9 | 76838.55 | Non conforme |
 
-Le P95 simple est le maximum des P95 par endpoint non-IA. Le P95 IA est le maximum des P95 par libellé de chatbot valide; les réponses attendues invalides/hors sujet ne sont pas prises pour de la génération. Cold/Warm : modèle Ollama explicitement déchargé avant l'exécution; cold 8 097 ms (1 appel), warm 1 025,1 ms (3 appels), backend et index non redémarrés. Ces faibles effectifs restent indicatifs. Le premier chargement GPU observé sur un prompt direct dans une session précédente a pris 89,15 s et n'est pas un résultat JMeter.
+**Couverture : 8/8 scénarios terminés, 7087 requêtes HTTP, 1197 appels IA comptabilisés, 0 erreur JMeter et 4/8 scénarios conformes aux trois seuils.** Tous les P95 non-IA sont sous 500 ms; Load10, Stress, Spike et Endurance excèdent le seuil IA 15 000 ms. Les HTTP 401/422 attendus peuvent constituer des succès JMeter; cela ne valide pas la qualité des réponses RAG. P95 simple = maximum des P95 par endpoint non-IA; P95 IA = maximum des P95 des libellés de chatbot valides, hors invalides et hors sujet.
 
-Le modèle a déclaré 2 163 568 803 octets en VRAM sur 2 163 568 803 octets pendant Cold/Warm. Les autres mesures GPU précédentes ont été exécutées après activation du même profil GPU. Le port IPv6 Docker publié a été vérifié, indépendamment d'une éventuelle instance Ollama Windows. Accès direct au pipe Docker refusé à l'environnement d'exécution ; l'état actuel des conteneurs n'a pas été réinspecté par CLI.
+Cold/Warm : modèle déchargé avant exécution; cold 8 097 ms (1 appel), warm 1 025,1 ms (3 appels), sans redémarrage backend ni index. Ces faibles effectifs restent indicatifs. Le modèle Ollama a déclaré 2 163 568 803 octets en VRAM sur 2 163 568 803 octets. La réservation GPU a été confirmée par l'API Ollama IPv6 Docker. L'accès CLI au pipe Docker reste restreint dans l'environnement d'exécution. Les mesures n'incluent pas la qualité RAGAS.
 
-## Analyse et actions
+## Endurance — preuve de terminaison
 
-Sur la même version applicative, P95 IA CPU → GPU : charge 2, 64,145 → 5,808 s (−90,9 %); charge 5, 151,037 → 12,088 s (−92,0 %). À 10 utilisateurs, la latence IA dépasse 15 s malgré 0 % d'erreurs et des endpoints simples rapides : suspicion de contention/attente d'inférence, non démontrée par un profilage interne. Aucun changement backend ni seuil ; la réservation NVIDIA optionnelle est la correction de déploiement validée. Une optimisation de la concurrence Ollama nécessite un benchmark contrôlé et l'accès Docker, sans modifier les plans.
+- Exécution `endurance_122411`, 10 utilisateurs, ramp-up 60 s, durée programmée 1 800 s. Fin normale et drainage des derniers appels : 30 min 16 s selon le résumé JMeter; 10 threads démarrés et 10 terminés, 0 actif.
+- 5037 requêtes HTTP, 842 appels IA, 0 erreur; P95 simple maximal 120.9 ms, P95 IA 76838.55 ms; débit 2.776 req/s. Verdict : **NON CONFORME** (seul seuil IA en échec).
+- 363 observations de chargement intégral du modèle en VRAM. Le JTL, `statistics.json`, `statistics.csv`, `html/index.html` et `resource_monitor.jsonl` existent localement; dashboard JMeter généré normalement. SHA-256 du JTL : `b47725ca3043d191e8b87ec495aa95eb3c44c399e1bf8dd64b514274e29e2e7c`.
 
-## Preuves
+## Comparaison et analyse
 
-- [CSV des mesures](docker_metrics.csv), [JSON et empreintes JTL](docker_metrics.json), [rapport HTML et graphique CPU/GPU](docker_metrics.html) (télécharger le HTML pour l'ouvrir localement).
-- Chaque scénario terminé dispose localement d'un JTL original, de son rapport HTML JMeter et de ses statistiques CSV/JSON. Aucun identifiant de test, URL de conversation ou JTL brut n'est versionné.
-- Stress (10 / 300 s) terminé : 742 requêtes, aucune erreur, P95 IA 30 839,7 ms; 67 observations du modèle entièrement en VRAM. Spike (5 + 5 / 180 s), exécution `spike_114101`, a été interrompu : le JTL et la surveillance existent (dernière observation à 115,45 s), mais ni `statistics.json` ni `html/index.html` ne sont présents. Le scénario est exclu des agrégats, sans verdict de conformité. Aucun dossier `endurance_*` ni processus JMeter actif n'a été trouvé lors de la reprise ; le test de 1 800 s n'a pas démarré dans cette campagne. Le profil Spike emploie davantage d'utilisateurs que le script d'orchestration du dépôt (2 + 3), sans modifier le JMX.
+Sur la même version applicative, P95 IA CPU → GPU : Load 2, 64,145 → 5,808 s (−90,9 %); Load 5, 151,037 → 12,088 s (−92,0 %). La réservation NVIDIA optionnelle améliore nettement ces profils. Aucun des quatre profils haute charge n'atteint le SLA IA malgré 0 % d'erreurs et des endpoints simples rapides. Suspecter la file d'attente ou la concurrence d'inférence Ollama, mais aucune causalité interne n'est démontrée par ces JTL. Recommander un profilage de la concurrence et des temps de génération, puis une nouvelle campagne contrôlée si l'application ou RAGAS modifie le pipeline. Éviter les évaluations concurrentes sur le même GPU. Aucun réglage pour masquer les dépassements n'a été effectué.
 
-**Validation globale non acquise :** Load 10 et Stress ne satisfont pas le seuil IA; Spike est interrompu et Endurance non exécutée. Ne pas fusionner au titre d'une conformité de performance intégrale.
+## Preuves et traçabilité
 
-## Reprise et contrôle des preuves — 23 décembre 2026
+- [CSV des mesures](docker_metrics.csv), [JSON détaillé et empreintes JTL](docker_metrics.json), [rapport HTML et graphique CPU/GPU](docker_metrics.html) (télécharger pour ouvrir localement). Générés à partir des JTL complets par `build_docker_evidence.py`.
+- Stress `stress_113522` (10 utilisateurs, 300 s), 742 requêtes, 67 observations GPU. Spike `spike_122033` (5 + 5 utilisateurs, 180 s programmées, drainage final), 124 requêtes, 43 observations GPU. Le profil Spike est plus important que le profil d'orchestration du dépôt (2 + 3), sans modification des JMX. L'ancien Spike `spike_114101` interrompu lors d'une coupure Windows est exclu. Docker a été rétabli avant les deux derniers scénarios.
+- Les historiques CPU et du 20 décembre sont distincts de la campagne finale Docker GPU. Seuls les agrégats et empreintes sont publiés; aucun JTL brut, compte de test, URL de conversation ou secret.
+- PR #12 fermée à la demande du responsable, sans fusion. Les preuves restent dans `feature/jmeter-final-validation`.
 
-Le dossier local a été réinspecté après reconnexion Windows. `stress_113522` possède les quatre preuves (JTL, statistiques JSON, HTML JMeter, suivi des ressources). Les trois rapports ont été régénérés avec `build_docker_evidence.py` uniquement à partir des exécutions complètes; les détails Stress par endpoint sont inclus. Le moteur Docker Linux est indisponible (pipe introuvable), et les ports backend 8000 et Ollama IPv6 11434 refusent la connexion. Une tentative de démarrage de Docker Desktop n'a pas rétabli le moteur au moment du contrôle. Aucun test complet n'a été rejoué; aucun résultat de Spike/Endurance n'est imputé. Les seuils, JMX, backend, workflows et volumes restent inchangés.
-
-## Nouvelle exécution Spike et lancement Endurance — 23 décembre 2026
-
-Après rétablissement Docker par l'utilisateur, `spike_122033` a été exécuté intégralement (5 + 5 utilisateurs, 180 s programmées, fin normale avec drainage des appels), avec JTL, JSON, HTML et suivi GPU. 124 requêtes HTTP, 0 erreur, 24 appels IA, P95 simple maximal 159,95 ms, **P95 IA 110 851,9 ms (non conforme)** ; 43 observations du modèle entièrement en VRAM. L'ancien Spike interrompu `spike_114101` reste exclu. Endurance `endurance_122411` (10 utilisateurs, 1 800 s) a démarré et n'est pas encore terminé au moment de cette publication. Les anciennes observations d'arrêt Docker sont historiques. Seuils inchangés; Load10, Stress et Spike ne respectent pas le SLA IA. La PR #12 a été fermée à la demande du responsable, sans fusion; la branche conserve les preuves. La campagne ne peut pas être considérée intégralement validée.
+**Bilan définitif : campagne JMeter exécutée à 100 % et documentée; conformité SLA globale NON ACQUISE.** Ne pas assimiler la réussite des checks CI ni la fermeture de la PR à un respect intégral des seuils. Aucun changement des plans JMX, des seuils, du backend, des workflows ou des volumes.
