@@ -51,6 +51,7 @@ Le maximum IA atteint 174,050 s à cinq utilisateurs, proche du timeout de 180 s
 | load5 | 410 | 0 % | 95.55 | 12088.4 | Conforme |
 | load10 | 442 | 0 % | 104 | 20962.4 | Non conforme |
 | cold_warm | 13 | 0 % | 212 | 8097 | Conforme |
+| stress | 742 | 0 % | 304.3 | 30839.7 | Non conforme |
 
 Le P95 simple est le maximum des P95 par endpoint non-IA. Le P95 IA est le maximum des P95 par libellé de chatbot valide; les réponses attendues invalides/hors sujet ne sont pas prises pour de la génération. Cold/Warm : modèle Ollama explicitement déchargé avant l'exécution; cold 8 097 ms (1 appel), warm 1 025,1 ms (3 appels), backend et index non redémarrés. Ces faibles effectifs restent indicatifs. Le premier chargement GPU observé sur un prompt direct dans une session précédente a pris 89,15 s et n'est pas un résultat JMeter.
 
@@ -64,6 +65,6 @@ Sur la même version applicative, P95 IA CPU → GPU : charge 2, 64,145 → 5,80
 
 - [CSV des mesures](docker_metrics.csv), [JSON et empreintes JTL](docker_metrics.json), [rapport HTML et graphique CPU/GPU](docker_metrics.html) (télécharger le HTML pour l'ouvrir localement).
 - Chaque scénario terminé dispose localement d'un JTL original, de son rapport HTML JMeter et de ses statistiques CSV/JSON. Aucun identifiant de test, URL de conversation ou JTL brut n'est versionné.
-- Les scénarios Stress (10 / 300 s), Spike (5 + 5 / 180 s) et Endurance (10 / 1 800 s) sont en cours ou planifiés par le lanceur séquentiel; aucun résultat non terminé n'est compté. Le profil Spike emploie davantage d'utilisateurs que le script d'orchestration du dépôt (2 + 3), sans modifier le JMX.
+- Stress (10 / 300 s) terminé : 742 requêtes, aucune erreur, P95 IA 30 839,7 ms; 67 observations du modèle entièrement en VRAM. Spike (5 + 5 / 180 s) a démarré; Endurance (10 / 1 800 s) est planifié par le lanceur séquentiel. La connexion au terminal Windows a été interrompue pendant Spike; leur achèvement n'est pas confirmé. Le profil Spike emploie davantage d'utilisateurs que le script d'orchestration du dépôt (2 + 3), sans modifier le JMX.
 
-**Validation globale non acquise :** Load 10 ne satisfait pas le seuil IA et les scénarios longs ne sont pas encore tous terminés. Ne pas fusionner au titre d'une conformité de performance intégrale.
+**Validation globale non acquise :** Load 10 et Stress ne satisfont pas le seuil IA; Spike et Endurance ne sont pas confirmés. Ne pas fusionner au titre d'une conformité de performance intégrale.
