@@ -126,7 +126,7 @@ jobs:
           test "$(docker inspect --format '{{.Image}}' "$("${compose[@]}" ps -q backend)")" = "$stable_id"
           printf 'stable=%s\ncandidate=%s\nrestored=%s\n' "$stable_id" "$candidate_id" "$stable_id" > performance-results/rollback.txt
           bash deployment/deploy.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: staging-jmeter
@@ -156,7 +156,7 @@ jobs:
           curl -fsS "$HEALTH_URL"
           curl -fsS http://127.0.0.1:18580/_stcore/health
           curl -fsS http://127.0.0.1:18080/metrics > metrics.txt
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: production-simulation-metrics
           path: metrics.txt

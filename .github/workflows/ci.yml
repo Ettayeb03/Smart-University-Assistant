@@ -53,7 +53,7 @@ jobs:
         run: mkdir -p reports && bandit -r backend scripts -ll -f json -o reports/bandit.json || true
       - name: Archiver le rapport de sécurité
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: bandit-report
           path: reports/bandit.json
@@ -89,7 +89,7 @@ jobs:
           python -m coverage report --format=markdown >> "$GITHUB_STEP_SUMMARY" || true
       - name: Archiver les rapports (JUnit, coverage.xml, HTML)
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: test-reports-py${{ matrix.python-version }}
           path: reports/

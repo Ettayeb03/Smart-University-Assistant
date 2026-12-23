@@ -68,7 +68,7 @@ jobs:
           read -r host port protocol < <(python -c 'import os,urllib.parse as u; x=u.urlparse(os.environ["HEALTH_URL"]); print(x.hostname,x.port or (443 if x.scheme=="https" else 80),x.scheme)')
           jmeter -n -t tests/performance/test_plans/01_smoke_test.jmx -q tests/performance/config/jmeter.properties -Jhost="$host" -Jport="$port" -Jprotocol="$protocol" -l performance-results/results.jtl -e -o performance-results/html
           python deployment/check_jmeter.py performance-results/results.jtl
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: jmeter-report
