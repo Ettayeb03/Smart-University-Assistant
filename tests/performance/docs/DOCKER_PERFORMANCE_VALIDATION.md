@@ -42,14 +42,28 @@ Le corpus doit être présent localement. L'index persiste dans le volume Chroma
 
 Le maximum IA atteint 174,050 s à cinq utilisateurs, proche du timeout de 180 s. Les charges plus lourdes CPU n'ont pas été exécutées.
 
-## Mesures GPU Docker
+## Mesures GPU Docker — état intermédiaire du 23 décembre 2026
 
-| Scénario | Requêtes HTTP | Erreurs | P95 IA | Seuil |
-|---|---:|---:|---:|---|
-| Fonctionnel | 12 | 0 % | 1,617 s (1 échantillon) | Conforme |
-| Charge 2, 5, 10 utilisateurs | En cours | — | — | — |
+| Scénario | Requêtes HTTP | Erreurs | P95 simple max (ms) | P95 IA max (ms) | Verdict |
+|---|---:|---:|---:|---:|---|
+| functional | 12 | 0 % | 100 | 1617 | Conforme |
+| load2 | 307 | 0 % | 113.9 | 5808 | Conforme |
+| load5 | 410 | 0 % | 95.55 | 12088.4 | Conforme |
+| load10 | 442 | 0 % | 104 | 20962.4 | Non conforme |
+| cold_warm | 13 | 0 % | 212 | 8097 | Conforme |
 
-Le premier chargement GPU observé sur un prompt direct a pris 89,15 s et ne doit pas être confondu avec la latence à chaud.
+Le P95 simple est le maximum des P95 par endpoint non-IA. Le P95 IA est le maximum des P95 par libellé de chatbot valide; les réponses attendues invalides/hors sujet ne sont pas prises pour de la génération. Cold/Warm : modèle Ollama explicitement déchargé avant l'exécution; cold 8 097 ms (1 appel), warm 1 025,1 ms (3 appels), backend et index non redémarrés. Ces faibles effectifs restent indicatifs. Le premier chargement GPU observé sur un prompt direct dans une session précédente a pris 89,15 s et n'est pas un résultat JMeter.
 
-Les résultats de cette section seront complétés après les scénarios en cours. Les fichiers JTL bruts, journaux et identifiants de test ne sont pas versionnés.
+Le modèle a déclaré 2 163 568 803 octets en VRAM sur 2 163 568 803 octets pendant Cold/Warm. Les autres mesures GPU précédentes ont été exécutées après activation du même profil GPU. Le port IPv6 Docker publié a été vérifié, indépendamment d'une éventuelle instance Ollama Windows. Accès direct au pipe Docker refusé à l'environnement d'exécution ; l'état actuel des conteneurs n'a pas été réinspecté par CLI.
 
+## Analyse et actions
+
+Sur la même version applicative, P95 IA CPU → GPU : charge 2, 64,145 → 5,808 s (−90,9 %); charge 5, 151,037 → 12,088 s (−92,0 %). À 10 utilisateurs, la latence IA dépasse 15 s malgré 0 % d'erreurs et des endpoints simples rapides : suspicion de contention/attente d'inférence, non démontrée par un profilage interne. Aucun changement backend ni seuil ; la réservation NVIDIA optionnelle est la correction de déploiement validée. Une optimisation de la concurrence Ollama nécessite un benchmark contrôlé et l'accès Docker, sans modifier les plans.
+
+## Preuves
+
+- [CSV des mesures](docker_metrics.csv), [JSON et empreintes JTL](docker_metrics.json), [rapport HTML et graphique CPU/GPU](docker_metrics.html) (télécharger le HTML pour l'ouvrir localement).
+- Chaque scénario terminé dispose localement d'un JTL original, de son rapport HTML JMeter et de ses statistiques CSV/JSON. Aucun identifiant de test, URL de conversation ou JTL brut n'est versionné.
+- Les scénarios Stress (10 / 300 s), Spike (5 + 5 / 180 s) et Endurance (10 / 1 800 s) sont en cours ou planifiés par le lanceur séquentiel; aucun résultat non terminé n'est compté. Le profil Spike emploie davantage d'utilisateurs que le script d'orchestration du dépôt (2 + 3), sans modifier le JMX.
+
+**Validation globale non acquise :** Load 10 ne satisfait pas le seuil IA et les scénarios longs ne sont pas encore tous terminés. Ne pas fusionner au titre d'une conformité de performance intégrale.
