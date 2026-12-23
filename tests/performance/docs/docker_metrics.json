@@ -1,0 +1,583 @@
+{
+  "commit": "c88fdf03825064f9b6ece77bce53bff07cb24068",
+  "thresholds": {
+    "error_pct": 1,
+    "simple_p95_ms": 500,
+    "ai_p95_ms": 15000
+  },
+  "note": "HTTP samples only; simple = maximum per-endpoint P95; AI = maximum per-endpoint P95 for valid chatbot calls (invalid and off-topic excluded); original JTL SHA-256. GPU monitor samples available for new runs only. Cold/Warm: individual endpoints also checked. Missing profiles are not passed.",
+  "runs": [
+    {
+      "run": "functional_013527",
+      "mode": "CPU",
+      "scenario": "functional",
+      "users": 1,
+      "duration_seconds": 60,
+      "requests": 12,
+      "errors": 0,
+      "error_pct": 0.0,
+      "ai_requests": 2,
+      "simple_max_p95_ms": 111.0,
+      "ai_p95_ms": 42610.0,
+      "throughput_rps": 0.277,
+      "threshold_status": "FAIL",
+      "jtl_sha256": "3a14793cde43a4253ea906a1aa17776098cfb47c3332b83a371ba7f76fdffc48",
+      "gpu_full_vram_samples": null,
+      "analyzer_violations": [
+        "functional_013527: HTTP POST /chat/ask P95=42610.0 ms >= 15000"
+      ]
+    },
+    {
+      "run": "load2_013627",
+      "mode": "CPU",
+      "scenario": "load2",
+      "users": 2,
+      "duration_seconds": 120,
+      "requests": 61,
+      "errors": 0,
+      "error_pct": 0.0,
+      "ai_requests": 10,
+      "simple_max_p95_ms": 142.0,
+      "ai_p95_ms": 64145.35,
+      "throughput_rps": 0.407,
+      "threshold_status": "FAIL",
+      "jtl_sha256": "de59eb5e04d36e0f2fa2f78c008c752f9f29a4b530c8cbe99e3541d3b1a2a97a",
+      "gpu_full_vram_samples": null,
+      "analyzer_violations": [
+        "load2_013627: HTTP POST /chat/ask P95=64145.3 ms >= 15000"
+      ]
+    },
+    {
+      "run": "load5_013918",
+      "mode": "CPU",
+      "scenario": "load5",
+      "users": 5,
+      "duration_seconds": 120,
+      "requests": 80,
+      "errors": 0,
+      "error_pct": 0.0,
+      "ai_requests": 15,
+      "simple_max_p95_ms": 131.5,
+      "ai_p95_ms": 151036.8,
+      "throughput_rps": 0.3,
+      "threshold_status": "FAIL",
+      "jtl_sha256": "289e941e4960c197917eee858fe58a94bfa8b18b0d6bde877fbaab853cb7cf96",
+      "gpu_full_vram_samples": null,
+      "analyzer_violations": [
+        "load5_013918: HTTP POST /chat/ask P95=151036.8 ms >= 15000"
+      ]
+    },
+    {
+      "run": "functional_015058",
+      "mode": "GPU",
+      "scenario": "functional",
+      "users": 1,
+      "duration_seconds": 60,
+      "requests": 12,
+      "errors": 0,
+      "error_pct": 0.0,
+      "ai_requests": 2,
+      "simple_max_p95_ms": 100.0,
+      "ai_p95_ms": 1617.0,
+      "throughput_rps": 5.072,
+      "threshold_status": "PASS",
+      "jtl_sha256": "705582761fea61821fa8bb573410a4c294da60c61a1d9c9d7087573f763770d0",
+      "gpu_full_vram_samples": null,
+      "analyzer_violations": []
+    },
+    {
+      "run": "load2_015138",
+      "mode": "GPU",
+      "scenario": "load2",
+      "users": 2,
+      "duration_seconds": 120,
+      "requests": 307,
+      "errors": 0,
+      "error_pct": 0.0,
+      "ai_requests": 51,
+      "simple_max_p95_ms": 113.9,
+      "ai_p95_ms": 5808.0,
+      "throughput_rps": 2.499,
+      "threshold_status": "PASS",
+      "jtl_sha256": "cf6efb6da53a44fa167a1a810712278e9b5f7916c1dd7146b124e62ebd059357",
+      "gpu_full_vram_samples": null,
+      "analyzer_violations": []
+    },
+    {
+      "run": "load5_015349",
+      "mode": "GPU",
+      "scenario": "load5",
+      "users": 5,
+      "duration_seconds": 120,
+      "requests": 410,
+      "errors": 0,
+      "error_pct": 0.0,
+      "ai_requests": 70,
+      "simple_max_p95_ms": 95.55,
+      "ai_p95_ms": 12088.4,
+      "throughput_rps": 3.164,
+      "threshold_status": "PASS",
+      "jtl_sha256": "8553316bd1e5cb1238be7f51ab2ebc3474ced9b8d0863d3597f54b83e890e83f",
+      "gpu_full_vram_samples": null,
+      "analyzer_violations": []
+    },
+    {
+      "run": "load10_015611",
+      "mode": "GPU",
+      "scenario": "load10",
+      "users": 10,
+      "duration_seconds": 120,
+      "requests": 442,
+      "errors": 0,
+      "error_pct": 0.0,
+      "ai_requests": 77,
+      "simple_max_p95_ms": 104.0,
+      "ai_p95_ms": 20962.4,
+      "throughput_rps": 3.295,
+      "threshold_status": "FAIL",
+      "jtl_sha256": "8acefde7331276ea027617f547d9cedf74cb6ba262e80c45a39c7043631cc9a0",
+      "gpu_full_vram_samples": null,
+      "analyzer_violations": [
+        "load10_015611: HTTP POST /chat/ask P95=20962.4 ms >= 15000"
+      ]
+    },
+    {
+      "run": "cold_warm_113459",
+      "mode": "GPU",
+      "scenario": "cold_warm",
+      "users": 1,
+      "duration_seconds": 60,
+      "requests": 13,
+      "errors": 0,
+      "error_pct": 0.0,
+      "ai_requests": 4,
+      "simple_max_p95_ms": 212.0,
+      "ai_p95_ms": 8097.0,
+      "throughput_rps": 1.094,
+      "threshold_status": "PASS",
+      "jtl_sha256": "601602f009d9f6c487a97ab14c4b696de71b8d040aa0ea7e13d9f750c0e6d145",
+      "gpu_full_vram_samples": 1,
+      "analyzer_violations": []
+    }
+  ],
+  "endpoints": [
+    {
+      "run": "functional_013527",
+      "label": "HTTP POST /auth/login",
+      "requests": 1,
+      "errors": 0,
+      "p95_ms": 111.0
+    },
+    {
+      "run": "functional_013527",
+      "label": "HTTP GET /auth/me",
+      "requests": 1,
+      "errors": 0,
+      "p95_ms": 7.0
+    },
+    {
+      "run": "functional_013527",
+      "label": "HTTP POST /chat/conversations",
+      "requests": 1,
+      "errors": 0,
+      "p95_ms": 11.0
+    },
+    {
+      "run": "functional_013527",
+      "label": "HTTP POST /chat/ask",
+      "requests": 1,
+      "errors": 0,
+      "p95_ms": 42610.0
+    },
+    {
+      "run": "functional_013527",
+      "label": "HTTP POST /chat/ask admission",
+      "requests": 1,
+      "errors": 0,
+      "p95_ms": 105.0
+    },
+    {
+      "run": "functional_013527",
+      "label": "HTTP GET /chat/conversations/{id}/messages",
+      "requests": 1,
+      "errors": 0,
+      "p95_ms": 8.0
+    },
+    {
+      "run": "functional_013527",
+      "label": "HTTP GET /chat/conversations",
+      "requests": 1,
+      "errors": 0,
+      "p95_ms": 6.0
+    },
+    {
+      "run": "functional_013527",
+      "label": "HTTP GET /documents",
+      "requests": 1,
+      "errors": 0,
+      "p95_ms": 10.0
+    },
+    {
+      "run": "functional_013527",
+      "label": "HTTP POST /chat/ask invalid",
+      "requests": 1,
+      "errors": 0,
+      "p95_ms": 6.0
+    },
+    {
+      "run": "functional_013527",
+      "label": "HTTP GET /auth/me unauthorized",
+      "requests": 1,
+      "errors": 0,
+      "p95_ms": 3.0
+    },
+    {
+      "run": "functional_013527",
+      "label": "HTTP POST /chat/ask off topic",
+      "requests": 1,
+      "errors": 0,
+      "p95_ms": 37.0
+    },
+    {
+      "run": "functional_013527",
+      "label": "HTTP DELETE /chat/conversations/{id}",
+      "requests": 1,
+      "errors": 0,
+      "p95_ms": 12.0
+    },
+    {
+      "run": "load2_013627",
+      "label": "HTTP POST /auth/login",
+      "requests": 11,
+      "errors": 0,
+      "p95_ms": 142.0
+    },
+    {
+      "run": "load2_013627",
+      "label": "HTTP GET /auth/me",
+      "requests": 11,
+      "errors": 0,
+      "p95_ms": 10.0
+    },
+    {
+      "run": "load2_013627",
+      "label": "HTTP POST /chat/conversations",
+      "requests": 11,
+      "errors": 0,
+      "p95_ms": 18.5
+    },
+    {
+      "run": "load2_013627",
+      "label": "HTTP POST /chat/ask",
+      "requests": 10,
+      "errors": 0,
+      "p95_ms": 64145.35
+    },
+    {
+      "run": "load2_013627",
+      "label": "HTTP GET /chat/conversations/{id}/messages",
+      "requests": 9,
+      "errors": 0,
+      "p95_ms": 12.0
+    },
+    {
+      "run": "load2_013627",
+      "label": "HTTP DELETE /chat/conversations/{id}",
+      "requests": 9,
+      "errors": 0,
+      "p95_ms": 16.6
+    },
+    {
+      "run": "load5_013918",
+      "label": "HTTP POST /auth/login",
+      "requests": 15,
+      "errors": 0,
+      "p95_ms": 131.5
+    },
+    {
+      "run": "load5_013918",
+      "label": "HTTP GET /auth/me",
+      "requests": 15,
+      "errors": 0,
+      "p95_ms": 10.3
+    },
+    {
+      "run": "load5_013918",
+      "label": "HTTP POST /chat/conversations",
+      "requests": 15,
+      "errors": 0,
+      "p95_ms": 20.5
+    },
+    {
+      "run": "load5_013918",
+      "label": "HTTP POST /chat/ask",
+      "requests": 15,
+      "errors": 0,
+      "p95_ms": 151036.8
+    },
+    {
+      "run": "load5_013918",
+      "label": "HTTP GET /chat/conversations/{id}/messages",
+      "requests": 10,
+      "errors": 0,
+      "p95_ms": 13.2
+    },
+    {
+      "run": "load5_013918",
+      "label": "HTTP DELETE /chat/conversations/{id}",
+      "requests": 10,
+      "errors": 0,
+      "p95_ms": 17.55
+    },
+    {
+      "run": "functional_015058",
+      "label": "HTTP POST /auth/login",
+      "requests": 1,
+      "errors": 0,
+      "p95_ms": 100.0
+    },
+    {
+      "run": "functional_015058",
+      "label": "HTTP GET /auth/me",
+      "requests": 1,
+      "errors": 0,
+      "p95_ms": 7.0
+    },
+    {
+      "run": "functional_015058",
+      "label": "HTTP POST /chat/conversations",
+      "requests": 1,
+      "errors": 0,
+      "p95_ms": 21.0
+    },
+    {
+      "run": "functional_015058",
+      "label": "HTTP POST /chat/ask",
+      "requests": 1,
+      "errors": 0,
+      "p95_ms": 1617.0
+    },
+    {
+      "run": "functional_015058",
+      "label": "HTTP POST /chat/ask admission",
+      "requests": 1,
+      "errors": 0,
+      "p95_ms": 32.0
+    },
+    {
+      "run": "functional_015058",
+      "label": "HTTP GET /chat/conversations/{id}/messages",
+      "requests": 1,
+      "errors": 0,
+      "p95_ms": 7.0
+    },
+    {
+      "run": "functional_015058",
+      "label": "HTTP GET /chat/conversations",
+      "requests": 1,
+      "errors": 0,
+      "p95_ms": 6.0
+    },
+    {
+      "run": "functional_015058",
+      "label": "HTTP GET /documents",
+      "requests": 1,
+      "errors": 0,
+      "p95_ms": 7.0
+    },
+    {
+      "run": "functional_015058",
+      "label": "HTTP POST /chat/ask invalid",
+      "requests": 1,
+      "errors": 0,
+      "p95_ms": 6.0
+    },
+    {
+      "run": "functional_015058",
+      "label": "HTTP GET /auth/me unauthorized",
+      "requests": 1,
+      "errors": 0,
+      "p95_ms": 3.0
+    },
+    {
+      "run": "functional_015058",
+      "label": "HTTP POST /chat/ask off topic",
+      "requests": 1,
+      "errors": 0,
+      "p95_ms": 36.0
+    },
+    {
+      "run": "functional_015058",
+      "label": "HTTP DELETE /chat/conversations/{id}",
+      "requests": 1,
+      "errors": 0,
+      "p95_ms": 14.0
+    },
+    {
+      "run": "load2_015138",
+      "label": "HTTP POST /auth/login",
+      "requests": 52,
+      "errors": 0,
+      "p95_ms": 113.9
+    },
+    {
+      "run": "load2_015138",
+      "label": "HTTP GET /auth/me",
+      "requests": 52,
+      "errors": 0,
+      "p95_ms": 6.0
+    },
+    {
+      "run": "load2_015138",
+      "label": "HTTP POST /chat/conversations",
+      "requests": 52,
+      "errors": 0,
+      "p95_ms": 12.45
+    },
+    {
+      "run": "load2_015138",
+      "label": "HTTP POST /chat/ask",
+      "requests": 51,
+      "errors": 0,
+      "p95_ms": 5808.0
+    },
+    {
+      "run": "load2_015138",
+      "label": "HTTP GET /chat/conversations/{id}/messages",
+      "requests": 50,
+      "errors": 0,
+      "p95_ms": 10.1
+    },
+    {
+      "run": "load2_015138",
+      "label": "HTTP DELETE /chat/conversations/{id}",
+      "requests": 50,
+      "errors": 0,
+      "p95_ms": 13.0
+    },
+    {
+      "run": "load5_015349",
+      "label": "HTTP POST /auth/login",
+      "requests": 70,
+      "errors": 0,
+      "p95_ms": 95.55
+    },
+    {
+      "run": "load5_015349",
+      "label": "HTTP GET /auth/me",
+      "requests": 70,
+      "errors": 0,
+      "p95_ms": 7.0
+    },
+    {
+      "run": "load5_015349",
+      "label": "HTTP POST /chat/conversations",
+      "requests": 70,
+      "errors": 0,
+      "p95_ms": 14.0
+    },
+    {
+      "run": "load5_015349",
+      "label": "HTTP POST /chat/ask",
+      "requests": 70,
+      "errors": 0,
+      "p95_ms": 12088.4
+    },
+    {
+      "run": "load5_015349",
+      "label": "HTTP GET /chat/conversations/{id}/messages",
+      "requests": 65,
+      "errors": 0,
+      "p95_ms": 13.8
+    },
+    {
+      "run": "load5_015349",
+      "label": "HTTP DELETE /chat/conversations/{id}",
+      "requests": 65,
+      "errors": 0,
+      "p95_ms": 14.0
+    },
+    {
+      "run": "load10_015611",
+      "label": "HTTP POST /auth/login",
+      "requests": 77,
+      "errors": 0,
+      "p95_ms": 104.0
+    },
+    {
+      "run": "load10_015611",
+      "label": "HTTP GET /auth/me",
+      "requests": 77,
+      "errors": 0,
+      "p95_ms": 7.0
+    },
+    {
+      "run": "load10_015611",
+      "label": "HTTP POST /chat/conversations",
+      "requests": 77,
+      "errors": 0,
+      "p95_ms": 15.0
+    },
+    {
+      "run": "load10_015611",
+      "label": "HTTP POST /chat/ask",
+      "requests": 77,
+      "errors": 0,
+      "p95_ms": 20962.4
+    },
+    {
+      "run": "load10_015611",
+      "label": "HTTP GET /chat/conversations/{id}/messages",
+      "requests": 67,
+      "errors": 0,
+      "p95_ms": 12.0
+    },
+    {
+      "run": "load10_015611",
+      "label": "HTTP DELETE /chat/conversations/{id}",
+      "requests": 67,
+      "errors": 0,
+      "p95_ms": 14.0
+    },
+    {
+      "run": "cold_warm_113459",
+      "label": "HTTP POST /auth/login",
+      "requests": 1,
+      "errors": 0,
+      "p95_ms": 212.0
+    },
+    {
+      "run": "cold_warm_113459",
+      "label": "HTTP POST /chat/conversations",
+      "requests": 4,
+      "errors": 0,
+      "p95_ms": 25.05
+    },
+    {
+      "run": "cold_warm_113459",
+      "label": "HTTP POST /chat/ask cold",
+      "requests": 1,
+      "errors": 0,
+      "p95_ms": 8097.0
+    },
+    {
+      "run": "cold_warm_113459",
+      "label": "HTTP DELETE /chat/conversations/{id}",
+      "requests": 4,
+      "errors": 0,
+      "p95_ms": 30.3
+    },
+    {
+      "run": "cold_warm_113459",
+      "label": "HTTP POST /chat/ask warm",
+      "requests": 3,
+      "errors": 0,
+      "p95_ms": 1025.1
+    }
+  ],
+  "missing_gpu": [
+    "stress",
+    "spike",
+    "endurance"
+  ]
+}
