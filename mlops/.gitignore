@@ -9,3 +9,6 @@ reports/results_*.json
 # Generated traceability reports
 reports/metadata_*.json
 reports/metrics_*.json
+
+# Local RAGAS evaluation reports
+reports/ragas/

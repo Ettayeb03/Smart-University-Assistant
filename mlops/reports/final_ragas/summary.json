@@ -1,0 +1,53 @@
+{
+  "git_commit": "c88fdf03825064f9b6ece77bce53bff07cb24068",
+  "git_dirty": true,
+  "dataset_sha256": "5bac7dafa1b2847ef1e12b7a9a3052d59cef582b9f37b19e47bb1a60bf6dbfca",
+  "package_versions": {
+    "ragas": "0.4.4",
+    "langchain-ollama": "1.2.0",
+    "langchain-huggingface": "1.3.0",
+    "sentence-transformers": "6.3.0",
+    "chromadb": "1.5.9",
+    "pandas": "3.1.2",
+    "requests": "2.34.2"
+  },
+  "refusal_evaluation": {
+    "method": "heuristic_manual_review_required",
+    "total": 5,
+    "evaluated": 5,
+    "refusals_detected": 3,
+    "refusal_rate": 0.6
+  },
+  "top_k": 4,
+  "outside_only": false,
+  "judge_model": "qwen2.5:7b",
+  "embedding_model": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+  "total_questions": 50,
+  "answerable_questions": 45,
+  "unanswerable_questions": 5,
+  "questions_with_errors": 0,
+  "answerable_without_context": 4,
+  "duration_seconds": 2790.7552257999996,
+  "metrics": {
+    "faithfulness": {
+      "mean": 0.663109756097561,
+      "valid_scores": 41,
+      "coverage": 0.9111111111111111
+    },
+    "answer_relevancy": {
+      "mean": 0.7371442784681091,
+      "valid_scores": 41,
+      "coverage": 0.9111111111111111
+    },
+    "context_precision": {
+      "mean": 0.650406504006199,
+      "valid_scores": 41,
+      "coverage": 0.9111111111111111
+    },
+    "context_recall": {
+      "mean": 0.7134146341463414,
+      "valid_scores": 41,
+      "coverage": 0.9111111111111111
+    }
+  }
+}

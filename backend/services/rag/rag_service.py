@@ -143,6 +143,7 @@ class RAGService:
         question: str,
         top_k: int = 4,
         history: list[dict] | None = None,
+        include_contexts: bool = False,
     ) -> dict:
 
         question = question.strip()
@@ -157,6 +158,7 @@ class RAGService:
             return {
                 "answer": "Aucun document n'est encore indexé.",
                 "sources": [],
+                **({"retrieved_contexts": []} if include_contexts else {}),
             }
 
         # ----------------------------------------------------
@@ -308,6 +310,7 @@ QUESTION AUTONOME :
                     "dans les documents disponibles."
                 ),
                 "sources": [],
+                **({"retrieved_contexts": []} if include_contexts else {}),
             }
 
         # ----------------------------------------------------
@@ -368,6 +371,7 @@ QUESTION AUTONOME :
                     "dans les passages récupérés."
                 ),
                 "sources": [],
+                **({"retrieved_contexts": []} if include_contexts else {}),
             }
 
         context = "\n\n".join(context_parts)
@@ -451,4 +455,5 @@ RÉPONSE :
         return {
             "answer": answer_text,
             "sources": sources,
+            **({"retrieved_contexts": context_parts} if include_contexts else {}),
         }
