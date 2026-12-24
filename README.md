@@ -1,193 +1,182 @@
-# 🎓 Smart University Assistant · EMSI
+# Smart University Assistant
 
-**L’assistant de l’École Marocaine des Sciences de l’Ingénieur (EMSI)** aide les étudiants et les candidats à retrouver une information sur les formations, le cursus, les campus ou la candidature. Il recherche des passages dans un corpus issu du [site officiel de l’EMSI](https://emsi.ma/) et affiche les liens des pages utilisées.
+## 1. Project Title
+**Smart University Assistant — Generative AI Academic Submission**
 
-Exemples de questions à poser dans l’interface :
+## 2. Academic Information
+- **Module:** Generative Artificial Intelligence
+- **Supervisor:** Professor Zouhair Elamrani Abou Elassad
+- **Submission deadline:** 25 December 2026, 17:00
+- **Group number:** To be confirmed by the group
+- **Repository:** https://github.com/Ettayeb03/Smart-University-Assistant/tree/submission/genai
 
-- Dans quelles villes se trouvent les campus de l’EMSI ?
-- Quelles formations d’ingénieur propose l’école ?
-- Comment déposer ma candidature ?
+## 3. Project Overview
+Smart University Assistant is a university information assistant built around EMSI public information. Students and applicants can ask questions in a conversational interface. The application retrieves relevant passages from its knowledge corpus and uses them to ground a generated answer with source references.
 
-## Aperçu de l'application
+## 4. Problem Statement
+University information is spread across pages and documents. Finding a relevant, current answer can require repeated manual searching. This project explores a conversational interface that retrieves supporting material before generating an answer.
 
-Les captures ci-dessous proviennent de l'environnement local de démonstration. Les comptes et les indicateurs affichés ne constituent pas des statistiques réelles de l'EMSI.
+## 5. Project Objectives
+- Provide a conversational access point to university information.
+- Ground generated answers in retrieved documents and expose source links.
+- Support user accounts, saved conversations, and administrative document management.
+- Demonstrate a locally runnable RAG application using open components.
 
-| Connexion | Assistant | Administration |
-| --- | --- | --- |
-| ![Connexion](docs/screenshots/connexion.jpg) | ![Assistant conversationnel](docs/screenshots/assistant.jpg) | ![Tableau de bord](docs/screenshots/dashboard.jpg) |
+## 6. Main Features
+- Streamlit login and role-aware navigation.
+- FastAPI REST backend with JWT authentication and user administration.
+- Persistent conversation and message history; conversation titles are based on the first message.
+- Admin dashboard, account management, and PDF/TXT document management.
+- RAG answers with retrieved sources and a no-context response when the corpus cannot support an answer.
+- Local persistent Chroma vector store and local Ollama generation.
 
-## Contexte et objectifs
-
-Le projet répond à un besoin d'accès rapide aux informations universitaires dispersées entre pages et documents. Il vise à centraliser la recherche, produire des réponses contextualisées, permettre la vérification des sources et proposer une administration des comptes et des documents.
-
-## Fonctionnalités
-
-- **Assistant conversationnel.** Les conversations sont enregistrées par compte. Le panneau de gauche permet de reprendre un échange dont le titre est tiré du premier message.
-- **Réponses documentées.** Le moteur de recherche sélectionne les passages pertinents. Si le corpus ne permet pas de répondre, l’assistant le signale.
-- **Administration.** Les administrateurs disposent d’un tableau de bord, de la gestion des utilisateurs et d’une page d’import de fichiers PDF ou TXT jusqu’à **100 Mo par fichier**.
-- **Connexion.** La session peut être restaurée après une actualisation tant que le jeton d’accès reste valide.
-
-## Architecture et technologies
-
-L’interface **Streamlit** communique avec l’API **FastAPI**. L’API utilise **SQLAlchemy** pour enregistrer les comptes, les conversations et les messages dans **PostgreSQL**.
-
-Pour répondre à une question, le service RAG calcule sa représentation vectorielle avec **Sentence Transformers**, recherche les passages proches dans **ChromaDB**, puis transmet le contexte au modèle local **Qwen 2.5** via **Ollama**. Chaque passage conserve le titre et l’URL de sa page d’origine.
-
-### Architecture globale
+## 7. System Architecture
+The UI calls the REST API. The API persists accounts, conversations, messages, and document metadata in PostgreSQL. The RAG service uses the local vector store and Ollama.
 
 ```mermaid
 flowchart LR
-    U["Utilisateur"] --> F["Streamlit"]
-    F --> A["FastAPI"]
-    A --> P["PostgreSQL"]
-    A --> R["Service RAG"]
-    R --> E["Sentence Transformers"]
-    R --> C["ChromaDB"]
-    R --> O["Ollama · Qwen 2.5 3B"]
-    O --> R
-    R --> A
+  U[Student or administrator] --> UI[Streamlit frontend]
+  UI -->|HTTP and JWT| API[FastAPI REST API]
+  API --> DB[(PostgreSQL)]
+  API -->|question, history| RAG[RAG service]
+  API -->|upload and metadata| DOC[Document extraction]
+  DOC --> RAG
+  RAG --> EMB[Sentence Transformers]
+  EMB --> V[(ChromaDB persistent index)]
+  RAG -->|prompt with retrieved context| LLM[Ollama: Qwen 2.5 3B]
+  LLM --> RAG
+  RAG --> API
+  API --> UI
 ```
 
-### Pipeline RAG
+## 8. Generative AI Architecture
+The application uses Sentence Transformers model `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2` to create normalized multilingual embeddings. Ollama serves `qwen2.5:3b` locally for response generation. Model files are obtained by the respective tools on first use; this repository does not bundle the LLM weights.
 
+## 9. Retrieval-Augmented Generation Pipeline
 ```mermaid
 flowchart LR
-    S["Sources EMSI"] --> X["Extraction et découpage"]
-    X --> I["Embeddings"]
-    I --> V["Index ChromaDB"]
-    Q["Question"] --> QE["Vectorisation"]
-    QE --> V
-    V --> T["Passages filtrés"]
-    T --> L["LLM local"]
-    L --> R["Réponse et sources"]
+  D[EMSI JSONL corpus or admin PDF/TXT] --> X[Extract text]
+  X --> C[Normalize and split into 800-character chunks with 120 overlap]
+  C --> E[Create normalized embeddings]
+  E --> I[(ChromaDB cosine index)]
+  Q[User question] --> QE[Embed question]
+  QE --> S[Retrieve up to four passages]
+  I --> S
+  S --> P[Build prompt with evidence and conversation context]
+  H[Recent conversation history] --> P
+  P --> M[Ollama Qwen 2.5 3B]
+  M --> A[Answer and source metadata]
 ```
 
-La recherche utilise la distance cosinus et écarte les passages dont la distance dépasse le seuil configurable (`RAG_MAX_COSINE_DISTANCE`, 0,72 par défaut dans le code consulté). L'API transmet jusqu'à six messages précédents au service RAG, qui sélectionne jusqu'à quatre messages récents pour son contexte. L'importation et l'extraction des documents sont distinctes de leur indexation vectorielle.
+## 10. Knowledge Base and Document Processing
+The checked-in EMSI corpus is `data/emsi/emsi_rag_documents.jsonl`, one JSON document per line, with text, title, URL, category, language, and collection time. `scripts/index_emsi_rag.py` validates the EMSI host and required fields, chunks the text, generates embeddings, and upserts them into ChromaDB. `scripts/scrape_emsi.py` can refresh public EMSI pages. Admin uploads accept PDF and TXT; processing extracts text with PyMuPDF/pypdf and optional OCR through Tesseract, then indexes the extracted passages for RAG retrieval.
 
-Le RAG peut réduire le risque d'hallucinations, sans garantir l'exactitude de toutes les réponses.
+## 11. Embedding Models and Vector Retrieval
+Embeddings use the multilingual MiniLM Sentence Transformers model and are normalized. ChromaDB persists under `storage/rag/chroma` and is configured for cosine distance. Retrieval is capped at four passages and uses the configured `RAG_MAX_COSINE_DISTANCE` threshold (0.72 default).
 
-| Emplacement | Rôle |
-| --- | --- |
-| `frontend/app.py` et `frontend/assets/emsi_logo.png` | Interface et identité visuelle EMSI |
-| `backend/api/routes.py` et `backend/core/` | Routes HTTP, configuration, connexion à la base et permissions |
-| `backend/services/rag/` | Découpage des textes, embeddings, recherche et génération |
-| `scripts/scrape_emsi.py` | Collecte des pages officielles |
-| `data/emsi/emsi_rag_documents.jsonl` | Corpus avec un document par ligne |
-| `scripts/index_emsi_rag.py` | Construction de l’index vectoriel à partir du corpus |
-| `storage/rag/chroma/` et `storage/documents/` | Index local et documents importés |
-| `docs/` | Rapport, cahier des charges et diagrammes UML |
+## 12. Large Language Models
+Generation uses Ollama's local `qwen2.5:3b` model. Install Ollama separately and run `ollama pull qwen2.5:3b`. The first use of the embedding model may also download model weights from Hugging Face. The app therefore requires network access for initial model acquisition unless the models are already cached.
 
-## Installation sous Windows
+## 13. Prompt Engineering
+The RAG service places retrieved passages and recent conversation context in the generation prompt and instructs the model to answer from the supplied university information. The similarity threshold and top-k bound limit the evidence sent to the model. The system does not guarantee factual correctness; users should follow cited source links.
 
-Préparez **Git**, **Python 3.11**, **PostgreSQL** et **Ollama**. Tesseract est facultatif pour extraire le texte des PDF numérisés.
+## 14. Technologies and Frameworks Used
+Python 3.11; Streamlit; FastAPI; SQLAlchemy; PostgreSQL; ChromaDB; Sentence Transformers; Ollama; Qwen 2.5 3B; PyMuPDF, pypdf, pytesseract and Pillow; PyJWT and pwdlib/Argon2.
 
-### 1. Installer les dépendances
+## 15. Project Structure
+```text
+backend/       API, configuration, persistence models, document and RAG services
+frontend/      Streamlit app, authentication, pages and UI components
+data/emsi/     EMSI source corpus used for indexing
+scripts/       Corpus indexing and public source collection
+models/tessdata/ Optional OCR language data referenced by document extraction
+docs/          User guide assets and demonstration material
+storage/       Runtime uploads and local ChromaDB index (generated locally)
+```
+
+## 16. Team Members and Individual Contributions
+- **Ettayeb Benchekroune — group representative.** The Git history includes repository merge commits authored under the GitHub account Ettayeb03. The available commit evidence does not establish a complete feature-by-feature responsibility list.
+- **Taha El Bal.** A commit on 23 December 2026 is attributed to the GitHub account tahaelbal and concerns RAGAS evaluation and the continuous testing pipeline. Those evaluation/CT contributions are outside this submission's scope.
+- **Ilyass Sekouni.** Individual contribution evidence could not be verified from the inspected recent history.
+- **Collective contribution:** The application is the result of the group project. The group should confirm individual ownership of application components before submission; no unverified responsibilities are assigned here.
+
+## 17. Prerequisites
+- Python 3.11 and Git.
+- PostgreSQL 14 or compatible, running locally.
+- Ollama installed locally and able to run `qwen2.5:3b`.
+- Windows PowerShell (commands below) or a POSIX shell.
+- Optional: Tesseract OCR installed and configured for scanned PDF uploads. The current extractor contains a Windows default executable path; set up Tesseract accordingly on other systems.
+
+## 18. Installation and Configuration
+From the repository root:
 
 ```powershell
-git clone https://github.com/Ettayeb03/Smart-University-Assistant.git
-cd Smart-University-Assistant
 py -3.11 -m venv .venv
 .\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
-if (!(Test-Path .env)) { Copy-Item .env.example .env }
+Copy-Item .env.example .env
 ```
 
-### 2. Configurer PostgreSQL et Ollama
-
-Dans `.env`, renseignez `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` et `DB_PASSWORD`. Définissez une valeur privée et aléatoire pour `JWT_SECRET_KEY`. Gardez ce fichier en local.
-
-Créez la base indiquée par `DB_NAME` dans PostgreSQL, puis initialisez les tables. Démarrez Ollama et téléchargez le modèle utilisé par défaut.
+Create a local PostgreSQL database, then edit `.env`: set `DB_HOST=localhost`, your local port/name/user/password, and a private random `JWT_SECRET_KEY`. Keep `.env` private. `API_URL` should be `http://127.0.0.1:8000` for local execution. Start Ollama and obtain the model:
 
 ```powershell
-python init_db.py
 ollama pull qwen2.5:3b
 ```
 
-### 3. Indexer les données EMSI
+The first embedding model use may download model files. No cloud deployment service is required. PostgreSQL and Ollama are external local services and must be running.
 
-Pour un premier lancement avec le corpus fourni, construisez l’index local. Le premier chargement du modèle d’embeddings nécessite une connexion Internet si le modèle est absent du cache.
+## 19. Local Execution Guide
+Initialize tables once:
+
+```powershell
+python init_db.py
+```
+
+Build the EMSI vector index:
 
 ```powershell
 python scripts/index_emsi_rag.py
 ```
 
-Pour **actualiser les sources**, lancez la collecte puis relancez l’indexeur après son succès. Le collecteur respecte les règles de `robots.txt`, espace ses requêtes et conserve le corpus précédent si la collecte est incomplète. Il couvre la présentation de l’école, les campus, les contacts, la candidature, le cursus et les formations.
+Run these in separate PowerShell windows from the repository root:
 
 ```powershell
-python scripts/scrape_emsi.py
-if ($LASTEXITCODE -eq 0) { python scripts/index_emsi_rag.py }
+.\.venv\Scripts\python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
 ```
-
-## Lancement
-
-Depuis la racine du projet, ouvrez deux terminaux PowerShell. Dans le premier, lancez l’API.
-
-```powershell
-.\.venv\Scripts\python.exe -m uvicorn backend.main:app --reload
-```
-
-Dans le second, lancez l’interface.
 
 ```powershell
 .\.venv\Scripts\python.exe -m streamlit run frontend/app.py
 ```
 
-Ouvrez [l’assistant EMSI](http://localhost:8501). L’API propose également un [contrôle de disponibilité](http://127.0.0.1:8000/health) et une [documentation interactive](http://127.0.0.1:8000/docs).
+Open http://localhost:8501. The API interactive documentation is at http://127.0.0.1:8000/docs. On Linux/macOS, use `python3.11 -m venv .venv`, `source .venv/bin/activate`, and `python -m ...` equivalents. GPU is not required by the documented setup; CPU use may be slower. GPU support depends on the locally installed PyTorch build and hardware.
 
-## Objectifs pédagogiques
+## 20. Application Usage
+Create an account from the login screen, sign in, and ask a question such as “Which cities have EMSI campuses?” or “What engineering programmes are available?”. Use the conversation list to resume a saved exchange. Administrators can use the user and document pages to manage accounts and ingest PDF/TXT files. Answers depend on the indexed corpus.
 
-Le projet met en pratique le développement d’une API REST, la gestion des accès par rôle et la persistance des conversations. Le pipeline RAG illustre comment relier une réponse générée localement aux documents qui la justifient.
+## 21. Application Screenshots
+The following screenshots were captured from the application running locally during submission preparation. The administrator name and account data are synthetic demonstration data.
 
-## Tests et validation
+| Login | Assistant | Dashboard |
+| --- | --- | --- |
+| ![Login](docs/screenshots/submission-login.png) | ![Assistant answer and sources](docs/screenshots/submission-chat-answer.png) | ![Administrator dashboard](docs/screenshots/submission-dashboard.png) |
 
-La grille de tests proposée est disponible dans [docs/VALIDATION.md](docs/VALIDATION.md). Elle couvre l'authentification, les droits, la recherche sémantique, les relances, les sources et l'import documentaire. Les résultats quantitatifs ne sont pas encore mesurés sur un jeu de référence.
+The document management interface is also captured in [document management](docs/screenshots/submission-documents.png).
 
-## Organisation GitHub
+## 22. Current Limitations and Future Improvements
+- Answers depend on the coverage and freshness of the indexed corpus; retrieval does not guarantee correctness.
+- PostgreSQL, Ollama, and initial model downloads require separate local setup.
+- OCR requires a compatible Tesseract installation and language data; the current path defaults to Windows.
+- The team should verify each member's contribution statement and academic group number.
+- Future work could add guided corpus refresh, clearer provenance, and further multilingual coverage.
 
-Pour une nouvelle fonctionnalité, créer une branche, sélectionner les fichiers concernés, effectuer un commit explicite, puis ouvrir une Pull Request.
+## 23. Project Presentation and Demo Video
+**Demo video URL: [TO BE ADDED]**
 
-```bash
-git switch -c feature/amélioration-rag
-git add chemin/du/fichier
-git commit -m "feat: improve RAG pipeline"
-git push -u origin feature/amélioration-rag
-```
+The final video must be hosted on Google Drive with sharing permissions that let the professor view it without requesting access. The group still needs to record its own speaking segments, upload the final video, and insert the accessible link. A silent visual storyboard draft is included in the local delivery package; it is a preparation aid and is not the final spoken presentation.
 
-Exemple de workflow à appliquer aux contributions réelles ; il ne constitue pas un historique de contributions.
+## 24. Source Code Repository
+https://github.com/Ettayeb03/Smart-University-Assistant/tree/submission/genai
 
-## Perspectives
-
-- Automatiser l'actualisation du corpus officiel.
-- Évaluer l'exactitude, la pertinence des sources et les réponses hors corpus.
-- Mesurer et optimiser la latence.
-- Étudier le déploiement et l'assistance multilingue.
-
-## Auteur
-
-**Ettayeb Benchekroune**
-Étudiant en ingénierie informatique — Data Science & Intelligence Artificielle.
-## Vérifications automatiques (CI/CT)
-
-Le projet utilise GitHub Actions. Détails complets dans [`docs/CI_CT.md`](docs/CI_CT.md).
-
-| Workflow | Déclencheur | Rôle |
-|---|---|---|
-| `ci.yml` | chaque push / pull request | Ruff (qualité), Bandit (sécurité), Pytest (unitaires + intégration) sur Python 3.11 et 3.12, couverture ≥ 85 % |
-| `ct.yml` | chaque lundi, manuel, ou changement du corpus / du RAG | évalue la recherche documentaire (hit-rate, MRR), actualise le corpus EMSI et ne le commite que s'il passe le garde-fou |
-
-Lancer les mêmes contrôles en local :
-
-```bash
-python -m pip install -r requirements-ci.txt          # outils + dépendances légères (sans PyTorch)
-ruff check backend scripts tests
-bandit -r backend scripts -ll
-python -m pytest                                       # couverture et seuil configurés dans pyproject.toml
-python scripts/evaluate_retrieval.py --report-dir reports/ct
-```
-
-Les tests n'ont besoin ni de PostgreSQL (SQLite en mémoire), ni d'Ollama, ni de ChromaDB (composants simulés).
-Les identifiants utilisés par la CI sont factices.
-
-## Tests de performance Apache JMeter
-
-Consulter [la documentation JMeter](tests/performance/README.md).
+## 25. Conclusion
+Smart University Assistant combines an authenticated university web application with a local retrieval-augmented generation pipeline. It demonstrates how document retrieval can provide context and source links for conversational answers while leaving final verification to the user.

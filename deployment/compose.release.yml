@@ -1,7 +1,0 @@
-services:
-  backend:
-    image: ${BACKEND_IMAGE:?required}
-    build: !reset null
-  frontend:
-    image: ${FRONTEND_IMAGE:?required}
-    build: !reset null

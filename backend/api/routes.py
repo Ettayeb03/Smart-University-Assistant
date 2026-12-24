@@ -630,6 +630,12 @@ def process_document(
     try:
         extracted_text = extract_text_from_file(file_path)
 
+        get_rag_service().index_document(
+            document_id=document.id,
+            filename=document.filename,
+            text=extracted_text,
+        )
+
         document.extracted_text = extracted_text
         document.status = "processed"
 

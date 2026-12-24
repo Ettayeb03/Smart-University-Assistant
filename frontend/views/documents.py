@@ -91,15 +91,15 @@ def render_documents_page() -> None:
                 <div class="pipeline-step">
                     <span class="pipeline-num">2</span>
                     <div>
-                        <div class="pipeline-title">Lecture du document</div>
-                        <div class="pipeline-desc">Lancez le traitement pour récupérer le texte du fichier.</div>
+                        <div class="pipeline-title">Lecture et indexation</div>
+                        <div class="pipeline-desc">Le texte est extrait, découpé et indexé pour la recherche de passages.</div>
                     </div>
                 </div>
                 <div class="pipeline-step">
                     <span class="pipeline-num muted">3</span>
                     <div>
-                        <div class="pipeline-title">Mise à disposition</div>
-                        <div class="pipeline-desc">La mise à jour des sources de l’assistant se fait séparément.</div>
+                        <div class="pipeline-title">Recherche par l’assistant</div>
+                        <div class="pipeline-desc">Les passages indexés peuvent appuyer les réponses du chatbot.</div>
                     </div>
                 </div>
                 """,
@@ -218,18 +218,18 @@ def render_documents_page() -> None:
         col_process, col_delete = st.columns(2)
         with col_process:
             if st.button(
-                "Extraire le texte",
+                "Traiter et indexer",
                 icon=":material/text_snippet:",
                 key=f"process_doc_{selected_id}",
                 use_container_width=True,
             ):
-                with st.spinner("Extraction du texte en cours..."):
+                with st.spinner("Extraction et indexation en cours..."):
                     response, error = request_first_success(
                         [("POST", f"/documents/{selected_id}/process", None)],
                         timeout=CHAT_TIMEOUT,
                     )
                 if response:
-                    st.success(f"Texte extrait pour « {doc_name} ».")
+                    st.success(f"Document traité et indexé : « {doc_name} ».")
                     st.rerun()
                 else:
                     st.error("Échec du traitement. Veuillez réessayer.")
