@@ -7,7 +7,7 @@
 - **Module:** Generative Artificial Intelligence
 - **Supervisor:** Professor Zouhair Elamrani Abou Elassad
 - **Submission deadline:** 25 December 2026, 17:00
-- **Group number:** 3
+- **Group ID:** 10
 - **Repository:** https://github.com/Ettayeb03/Smart-University-Assistant/tree/submission/genai
 
 ## 3. Project Overview
