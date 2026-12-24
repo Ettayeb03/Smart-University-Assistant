@@ -69,7 +69,7 @@ flowchart LR
 ```
 
 ## 10. Knowledge Base and Document Processing
-The checked-in EMSI corpus is `data/emsi/emsi_rag_documents.jsonl`, one JSON document per line, with text, title, URL, category, language, and collection time. `scripts/index_emsi_rag.py` validates the EMSI host and required fields, chunks the text, generates embeddings, and upserts them into ChromaDB. `scripts/scrape_emsi.py` can refresh public EMSI pages. Admin uploads accept PDF and TXT; PDF text extraction uses PyMuPDF/pypdf and optional OCR through Tesseract.
+The checked-in EMSI corpus is `data/emsi/emsi_rag_documents.jsonl`, one JSON document per line, with text, title, URL, category, language, and collection time. `scripts/index_emsi_rag.py` validates the EMSI host and required fields, chunks the text, generates embeddings, and upserts them into ChromaDB. `scripts/scrape_emsi.py` can refresh public EMSI pages. Admin uploads accept PDF and TXT; processing extracts text with PyMuPDF/pypdf and optional OCR through Tesseract, then indexes the extracted passages for RAG retrieval.
 
 ## 11. Embedding Models and Vector Retrieval
 Embeddings use the multilingual MiniLM Sentence Transformers model and are normalized. ChromaDB persists under `storage/rag/chroma` and is configured for cosine distance. Retrieval is capped at four passages and uses the configured `RAG_MAX_COSINE_DISTANCE` threshold (0.72 default).
@@ -155,11 +155,13 @@ Open http://localhost:8501. The API interactive documentation is at http://127.0
 Create an account from the login screen, sign in, and ask a question such as “Which cities have EMSI campuses?” or “What engineering programmes are available?”. Use the conversation list to resume a saved exchange. Administrators can use the user and document pages to manage accounts and ingest PDF/TXT files. Answers depend on the indexed corpus.
 
 ## 21. Application Screenshots
-The repository contains screenshots from the project's existing local demo. They are embedded here as supplied; they have not been recaptured during this preparation.
+The following screenshots were captured from the application running locally during submission preparation. The administrator name and account data are synthetic demonstration data.
 
 | Login | Assistant | Dashboard |
 | --- | --- | --- |
-| ![Login](docs/screenshots/connexion.jpg) | ![Assistant](docs/screenshots/assistant.jpg) | ![Dashboard](docs/screenshots/dashboard.jpg) |
+| ![Login](docs/screenshots/submission-login.png) | ![Assistant answer and sources](docs/screenshots/submission-chat-answer.png) | ![Administrator dashboard](docs/screenshots/submission-dashboard.png) |
+
+The document management interface is also captured in [document management](docs/screenshots/submission-documents.png).
 
 ## 22. Current Limitations and Future Improvements
 - Answers depend on the coverage and freshness of the indexed corpus; retrieval does not guarantee correctness.
@@ -171,7 +173,7 @@ The repository contains screenshots from the project's existing local demo. They
 ## 23. Project Presentation and Demo Video
 **Demo video URL: [TO BE ADDED]**
 
-The video will be hosted on Google Drive with sharing permissions that let the professor view it without requesting access. The group still needs to record and upload the video and insert the accessible link.
+The final video must be hosted on Google Drive with sharing permissions that let the professor view it without requesting access. The group still needs to record its own speaking segments, upload the final video, and insert the accessible link. A silent visual storyboard draft is included in the local delivery package; it is a preparation aid and is not the final spoken presentation.
 
 ## 24. Source Code Repository
 https://github.com/Ettayeb03/Smart-University-Assistant/tree/submission/genai

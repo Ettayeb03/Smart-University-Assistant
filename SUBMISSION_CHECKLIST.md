@@ -10,8 +10,8 @@
 | Complete source code | Prepared on submission branch | Inspect branch contents and download the source archive |
 | Required resources and dependencies | Documented | requirements.txt, corpus and model setup instructions |
 | Configuration | Prepared | Copy .env.example to .env and set local values |
-| Installation and execution | Documented, not locally exercised here | Follow README on a machine with Python, PostgreSQL and Ollama |
-| Application demonstration | Pending live recording | Follow docs/DEMO_VIDEO_SCRIPT.md |
+| Installation and execution | Locally exercised | Python environment, PostgreSQL, API, Streamlit, corpus indexing and account flows were run in the preparation environment |
+| Application demonstration | Visual draft prepared; final speaking video pending | Follow docs/DEMO_VIDEO_SCRIPT.md; record the members' own speaking segments |
 | Each member speaks in video | Pending | Record both script durations as suitable |
 | External video link | Pending | Upload to Google Drive and paste an accessible link |
 | No test or deployment components | Prepared on branch | Verify exclusions in branch tree |
@@ -25,7 +25,8 @@
 - Upload the video to Google Drive and grant the professor viewer access without an access request.
 - Add the final video URL to README.md.
 - Submit the deliverables through Google Classroom.
-- Perform the local run-through on the intended submission machine. The current preparation environment could not clone the repository or run the app.
+- Repeat the local run-through on the intended submission machine; runtime and model downloads can vary by machine.
+- Review answers against the cited brochure passages. Retrieval and source attribution were confirmed, but the local model gave incorrect answers to some brochure-specific questions.
 
 ## Exclusion review
-The submission branch should omit tests, evaluation/MLflow/RAGAS material, GitHub workflows, Docker/Compose, deployment scripts, monitoring dashboards, archived snapshots, and deployment/test reports. Keep runtime application dependencies even when they are also used by developer tooling.
+The submission branch omits tests, evaluation/MLflow/RAGAS material, GitHub workflows, Docker/Compose, deployment scripts, monitoring dashboards, archived snapshots, and deployment/test reports. Keep runtime application dependencies even when they are also used by developer tooling.
