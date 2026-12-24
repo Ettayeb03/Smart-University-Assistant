@@ -1,8 +1,0 @@
-{
-  "original_refusal_rate": 0.6,
-  "corrected_detector_rate": 1.0,
-  "total_questions": 5,
-  "detected_refusals": 5,
-  "method": "offline_heuristic_recalculation",
-  "original_ragas_scores_unchanged": true
-}
