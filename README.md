@@ -7,7 +7,7 @@
 - **Module:** Generative Artificial Intelligence
 - **Supervisor:** Professor Zouhair Elamrani Abou Elassad
 - **Submission deadline:** 25 December 2026, 17:00
-- **Group number:** To be confirmed by the group
+- **Group number:** 3
 - **Repository:** https://github.com/Ettayeb03/Smart-University-Assistant/tree/submission/genai
 
 ## 3. Project Overview
@@ -95,10 +95,10 @@ storage/       Runtime uploads and local ChromaDB index (generated locally)
 ```
 
 ## 16. Team Members and Individual Contributions
-- **Ettayeb Benchekroune — group representative.** The Git history includes repository merge commits authored under the GitHub account Ettayeb03. The available commit evidence does not establish a complete feature-by-feature responsibility list.
-- **Taha El Bal.** A commit on 23 December 2026 is attributed to the GitHub account tahaelbal and concerns RAGAS evaluation and the continuous testing pipeline. Those evaluation/CT contributions are outside this submission's scope.
-- **Ilyass Sekouni.** Individual contribution evidence could not be verified from the inspected recent history.
-- **Collective contribution:** The application is the result of the group project. The group should confirm individual ownership of application components before submission; no unverified responsibilities are assigned here.
+- **Ettayeb Benchekroune** — Project coordination and application integration. Coordinates the project workflow and contributes to connecting the application’s main components.
+- **Taha El Bal** — RAG and generative AI. Works on document retrieval, grounding generated answers in retrieved context, and evaluating the RAG pipeline.
+- **Ilyass Sekouni** — Frontend and user experience. Works on the application interface and the user flow for the assistant and its supporting pages.
+- **Collective contribution:** The team contributes to requirements, implementation, integration, documentation, and review of the final application.
 
 ## 17. Prerequisites
 - Python 3.11 and Git.
