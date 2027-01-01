@@ -38,13 +38,13 @@ jobs:
         run: |
           echo "backend=ghcr.io/${GITHUB_REPOSITORY,,}/backend:$GITHUB_SHA" >> "$GITHUB_OUTPUT"
           echo "frontend=ghcr.io/${GITHUB_REPOSITORY,,}/frontend:$GITHUB_SHA" >> "$GITHUB_OUTPUT"
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@v7
         with:
           context: .
           file: Dockerfile
           push: true
           tags: ${{ steps.images.outputs.backend }}
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@v7
         with:
           context: .
           file: frontend/Dockerfile
